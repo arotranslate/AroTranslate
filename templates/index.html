@@ -18,12 +18,32 @@
     <link href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
     <style>
+        :root {
+            --action: #007bff;
+            --ink: #1b2a4a;
+            --ground: #eef2f8;
+            --edge: #d8e0ec;
+            --muted: #5a6b85;
+            /* lozenge lattice, the geometry of Balkan weaving */
+            --weave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cg fill='none' stroke='%231b2a4a' stroke-opacity='.07'%3E%3Cpath d='M0 20L20 0L40 20L20 40Z'/%3E%3Cpath d='M20 13L27 20L20 27L13 20Z'/%3E%3C/g%3E%3C/svg%3E");
+        }
+
         body {
-            background-color: #f1f1f1;
+            background-color: var(--ground);
+            background-image: var(--weave), linear-gradient(180deg, #f7fafd 0%, var(--ground) 100%);
+            background-attachment: fixed;
             font-family: sans-serif;
             min-height: 100vh;
             display: flex;
             flex-direction: column;
+        }
+
+        h1, h4, h5 {
+            color: var(--ink);
+        }
+
+        .form-control {
+            border-color: var(--edge);
         }
 
         footer{
@@ -63,7 +83,7 @@
         }
 
         textarea, select {
-            border: 1px solid #ced4da;
+            border: 1px solid var(--edge);
             border-radius: 0.25rem;
         }
 
@@ -127,7 +147,7 @@
             z-index: 1000; /* Ensure dropdown menu is on top */
         }
         .custom-heading p {
-            color: #6c757d; /* Slightly grey color */
+            color: var(--muted); /* Slightly grey color */
             font-weight: 510; /* Thicker font weight */
             margin-bottom: 0;
         }
@@ -146,7 +166,7 @@
         }
         .vintage-text {
             font-family: 'Courier New', Courier, monospace; /* Classic computer font */
-            color: #808080; /* Grey color */
+            color: var(--muted); /* Grey color */
             font-size: 12px; /* Smaller font size */
         }
 
@@ -164,7 +184,7 @@
 
         .output-div:empty::before {
             content: attr(data-placeholder);
-            color: #6c757d;
+            color: var(--muted);
         }
 
         .error-right-click-menu {
@@ -198,7 +218,7 @@
         }
 
         #outputText{
-            background-color: #e9ecef;
+            background-color: #e8eef6;
         }
 
         .rate {
