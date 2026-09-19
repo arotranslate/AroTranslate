@@ -118,7 +118,7 @@ class AnnotationManager {
     let css = '';
     this.errorLevels.forEach(level => {
       css += `
-        .highlight-error-level-${level.name} {
+        .highlight-error-level-${this.levelSlug(level.name)} {
           background-color: ${level.color};
           color: white;
         }
@@ -373,9 +373,9 @@ class AnnotationManager {
       }
 
       // Add highlighted text
-      const highlightClass = `highlight-error-level-${ann.level}`;
+      const highlightClass = `highlight-error-level-${this.levelSlug(ann.level)}`;
       const annotatedText = this.plainText.substring(ann.start, ann.end + 1);
-      html += `<span class="${highlightClass}" data-start="${ann.start}" data-end="${ann.end}" data-level="${ann.level}">${this.escapeHtml(annotatedText)}</span>`;
+      html += `<span class="${highlightClass}" data-start="${ann.start}" data-end="${ann.end}" data-level="${this.escapeAttr(ann.level)}">${this.escapeHtml(annotatedText)}</span>`;
 
       lastEnd = ann.end + 1;
     }
@@ -395,6 +395,21 @@ class AnnotationManager {
     const div = document.createElement('div');
     div.textContent = text;
     return div.innerHTML;
+  }
+
+  /**
+   * Escape a value for use inside a quoted HTML attribute
+   */
+  escapeAttr(text) {
+    return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  /**
+   * Reduce a level name to a safe CSS class suffix
+   */
+  levelSlug(name) {
+    return String(name).toLowerCase().replace(/[^\p{L}\p{N}_-]/gu, '');
   }
 
   /**

@@ -280,8 +280,8 @@
         let css = '';
         errorLevels.forEach(level => {
           css += `
-            .annotation-span.level-${level.name},
-            .annotation-highlight.level-${level.name} {
+            .annotation-span.level-${levelSlug(level.name)},
+            .annotation-highlight.level-${levelSlug(level.name)} {
               background-color: ${level.color};
             }
           `;
@@ -389,8 +389,8 @@
                         ${annotation.annotations
                           .map(
                             (ann) => `
-                            <span class="annotation-span level-${ann.level}">
-                                ${ann.level}: [${ann.start}-${ann.end}]
+                            <span class="annotation-span level-${levelSlug(ann.level)}">
+                                ${escapeHtml(ann.level)}: [${ann.start}-${ann.end}]
                             </span>
                         `,
                           )
@@ -425,6 +425,17 @@
         return div.innerHTML;
       }
 
+      // Attribute context also needs the quotes escaped
+      function escapeAttr(text) {
+        return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      }
+
+      // Level names are used as CSS class suffixes
+      function levelSlug(name) {
+        return String(name).toLowerCase().replace(/[^\p{L}\p{N}_-]/gu, "");
+      }
+
       function highlightAnnotations(text, annotations) {
         if (!annotations || annotations.length === 0) {
           return escapeHtml(text);
@@ -446,8 +457,8 @@
           }
 
           const annotatedText = text.substring(ann.start, ann.end + 1);
-          const levelClass = `level-${ann.level}`;
-          result += `<span class="annotation-highlight ${levelClass}" title="${ann.level} error: position ${ann.start}-${ann.end}">${escapeHtml(
+          const levelClass = `level-${levelSlug(ann.level)}`;
+          result += `<span class="annotation-highlight ${levelClass}" title="${escapeAttr(ann.level)} error: position ${ann.start}-${ann.end}">${escapeHtml(
             annotatedText,
           )}</span>`;
 

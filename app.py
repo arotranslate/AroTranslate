@@ -81,6 +81,13 @@ def verify_turnstile(token):
     return resp.json().get("success", False)
 
 
+def validate_annotation_levels(annotations):
+    valid_levels = db_repo.get_error_level_names()
+    for ann in annotations:
+        if ann.level not in valid_levels:
+            abort(400, description=f"Invalid error level: '{ann.level}'")
+
+
 def initialize_default_admin():
     try:
         if not hasattr(db_repo, '_users_collection') or db_repo._users_collection is None:
@@ -338,6 +345,8 @@ def update_annotation(annotation_id):
             logger.error(f"Invalid annotation values: {e}")
             abort(400, description=str(e))
 
+        validate_annotation_levels(annotations)
+
     try:
         result = db_repo.update_annotation(
             document_id=annotation_id,
@@ -543,6 +552,8 @@ def create_annotation():
     except ValueError as e:
         logger.error(f"Invalid annotation values: {e}")
         abort(400, description=str(e))
+
+    validate_annotation_levels(annotations)
 
     try:
         result = db_repo.insert_annotation(
