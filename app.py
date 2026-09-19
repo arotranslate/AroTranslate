@@ -36,6 +36,9 @@ app.config['SECRET_KEY'] = Config.SECRET_KEY
 app.config['TURNSTILE_SITE_KEY'] = Config.TURNSTILE_SITE_KEY
 app.config['TURNSTILE_SECRET_KEY'] = Config.TURNSTILE_SECRET_KEY
 
+if not Config.TURNSTILE_SECRET_KEY:
+    logger.warning("SECURITY: TURNSTILE_SECRET_KEY is not set, CAPTCHA verification is disabled")
+
 if Config.TALISMAN:
     logger.info("Using Talisman...")
     Talisman(app, force_https=True)
