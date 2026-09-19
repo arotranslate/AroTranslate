@@ -637,11 +637,10 @@
             outputDropdown.textContent = tempText;
             outputDropdown.setAttribute('data-value', tempValue);
 
-            var inputText = document.getElementById('inputText').value;
-            var outputText = annotationManager.getText();
-
-            document.getElementById('inputText').value = outputText;
-            annotationManager.setText(inputText);
+            // Source text stays put; the old translation no longer matches the new direction
+            annotationManager.setText('');
+            document.getElementById('translate_time').textContent = '';
+            document.getElementById('annotation-hint').style.display = 'none';
 
             tempText = tempText.trim()
             if (tempText === "Aromanian" | tempText === "Armãnã" | tempText === "Aromână") {
