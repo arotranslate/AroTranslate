@@ -88,6 +88,18 @@ def validate_annotation_levels(annotations):
             abort(400, description=f"Invalid error level: '{ann.level}'")
 
 
+def normalize_stars(stars):
+    if stars is None:
+        return None
+    try:
+        value = None if isinstance(stars, bool) else int(stars)  # radio inputs send strings
+    except (TypeError, ValueError):
+        value = None
+    if value is None or not 1 <= value <= 5:
+        abort(400, description="Stars must be a whole number between 1 and 5")
+    return value
+
+
 def initialize_default_admin():
     try:
         if not hasattr(db_repo, '_users_collection') or db_repo._users_collection is None:
@@ -321,8 +333,8 @@ def update_annotation(annotation_id):
     original_text = data.get("original_text")
     translated_text = data.get("translated_text")
     annotations_data = data.get("annotations")
-    stars = data.get("stars", [])
-    feedback = data.get("feedback", [])
+    stars = normalize_stars(data.get("stars"))
+    feedback = data.get("feedback")  # None leaves the stored value untouched
 
     annotations = None
     if annotations_data is not None:
@@ -523,8 +535,8 @@ def create_annotation():
     original_text = data.get("original_text", "").strip()
     translated_text = data.get("translated_text", "").strip()
     annotations_data = data.get("annotations", [])
-    stars = data.get("stars", [])
-    feedback = data.get("feedback", [])
+    stars = normalize_stars(data.get("stars"))
+    feedback = data.get("feedback", "")
     input_language = data.get("input_language", "").strip()
     output_language = data.get("output_language", "").strip()
     email = data.get("email")

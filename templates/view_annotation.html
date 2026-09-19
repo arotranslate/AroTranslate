@@ -319,11 +319,12 @@
                 callback: function (token) {
                     const translated_text = annotationManager.getText();
                     const annotations = annotationManager.getAllAnnotations();
+                    const ratingInput = document.querySelector('input[name="rate"]:checked');
 
                     const requestData = {
                         private_id: "{{ annotation.private_id }}",
                         annotations: annotations,
-                        stars: document.querySelector('input[name="rate"]:checked') ? document.querySelector('input[name="rate"]:checked').value : 0,
+                        stars: ratingInput ? parseInt(ratingInput.value, 10) : null,  // null keeps the stored rating
                         feedback: document.getElementById('feedback').value,
                         turnstile_token: token
                     };
