@@ -428,31 +428,17 @@
             </div>
 
             <div class="row hidden-urls">
-                <div class="col-md-6 mb-3">
-                    <div class="form-group">
-                        <label for="public-url">Public URL:</label>
-                        <div class="input-group">
-                            <input type="text" id="public-url" class="form-control" readonly>
-                            <div class="input-group-append">
-                                <a id="public-url-link" href="#" target="_blank" class="btn btn-outline-secondary" title="Open in new tab">
-                                    <i class="fas fa-external-link-alt"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-6 mb-3">
-                    <div class="form-group">
-                        <label for="private-url">Editable URL:</label>
-                        <div class="input-group">
-                            <input type="text" id="private-url" class="form-control" readonly>
-                            <div class="input-group-append">
-                                <a id="private-url-link" href="#" target="_blank" class="btn btn-outline-secondary" title="Open in new tab">
-                                    <i class="fas fa-external-link-alt"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </div>
+                <div class="col-md-12 mb-3">
+                    <a id="public-url-link" href="#" target="_blank" rel="noopener" class="btn btn-outline-primary mr-2">
+                        <i class="fas fa-eye" aria-hidden="true"></i> <span id="public-url">View your review</span>
+                    </a>
+                    <a id="private-url-link" href="#" target="_blank" rel="noopener" class="btn btn-primary mr-2">
+                        <i class="fas fa-pen" aria-hidden="true"></i> <span id="private-url">Edit your review</span>
+                    </a>
+                    <button id="copyPrivateUrl" type="button" class="btn btn-outline-secondary" title="Copy">
+                        <i class="fas fa-copy" aria-hidden="true"></i>
+                        <span class="sr-only">Copy edit link</span>
+                    </button>
                 </div>
             </div>
         </section>
@@ -516,8 +502,8 @@
                     'star3': '3 stele',
                     'star4': '4 stele',
                     'star5': '5 stele',
-                    "public-url": "URL Public",
-                    "private-url": "URL Editabil",
+                    "public-url": "Vezi review-ul lăsat",
+                    "private-url": "Editează review-ul",
                     "annotation-hint-text": "Pentru a adnota erori: selectați text din traducere, apoi clic dreapta pentru a alege nivelul erorii.",
                 },
                 "rup": {
@@ -551,8 +537,8 @@
                     'star3': '3 steali',
                     'star4': '4 steali',
                     'star5': '5 steali',
-                    "public-url": "URL Publicu",
-                    "private-url": "URL Editabil",
+                    "public-url": "View your review",
+                    "private-url": "Edit your review",
                     "annotation-hint-text": "Trã s-adnotezi eroari: aledzi textu dit apridutsiri, soi clic dreptu trã s-aledzi nivellu a eroariljei.",
                 },
                 "en": {
@@ -585,13 +571,13 @@
                     'star3': '3 stars',
                     'star4': '4 stars',
                     'star5': '5 stars',
-                    "public-url": "Public URL",
-                    "private-url": "Editable URL",
+                    "public-url": "View your review",
+                    "private-url": "Edit your review",
                     "annotation-hint-text": "To annotate errors: select text in the translation, then right-click to choose an error level.",
                 }
             }
         
-            ids = ["translate-button", "language-info1", "language-info2", "ron-option1", "rup-option1", "ron-option2", "rup-option2", "dropdownInputLanguage", "dropdownOutputLanguage", "inputText", "about-us", "eng-option1", "eng-option2", "what-is", "usage", "p1", "p2", "p3", "disclaimer", "feedback-heading", "rate-label", "feedback", "email", "annotation-hint-text"]
+            ids = ["translate-button", "language-info1", "language-info2", "ron-option1", "rup-option1", "ron-option2", "rup-option2", "dropdownInputLanguage", "dropdownOutputLanguage", "inputText", "about-us", "eng-option1", "eng-option2", "what-is", "usage", "p1", "p2", "p3", "disclaimer", "feedback-heading", "rate-label", "feedback", "email", "annotation-hint-text", "public-url", "private-url"]
             for (var i = 0; i < ids.length; i++){
                 if (ids[i] == "inputText" || ids[i] == "feedback" || ids[i] == "email"){
                     var thing = document.getElementById(ids[i])
@@ -610,11 +596,6 @@
                 thing.setAttribute('title', contents[lang][ids[i]])
             }
 
-            ids = ["public-url", "private-url"]
-            for (var i = 0; i < ids.length; i++){
-                var thing = document.querySelector("label[for='" + ids[i] + "']")
-                thing.textContent = contents[lang][ids[i]] + ":"
-            }
         }
 
         $(document).ready(function() {
@@ -655,6 +636,14 @@
             selection.addRange(range);
 
             document.execCommand('copy');
+        });
+
+        document.getElementById('copyPrivateUrl').addEventListener('click', function() {
+            const icon = this.querySelector('i');
+            navigator.clipboard.writeText(document.getElementById('private-url-link').href).then(function() {
+                icon.className = 'fas fa-check';
+                setTimeout(function() { icon.className = 'fas fa-copy'; }, 1500);
+            });
         });
 
         function handleDropdownClick(event) {
@@ -859,8 +848,6 @@
                     const publicUrl = document.location.origin + '/annotation/' + data.id;
                     const privateUrl = document.location.origin + '/annotation/' + data.id + "/" + data.private_id;
 
-                    document.querySelector('#public-url').value = publicUrl;
-                    document.querySelector('#private-url').value = privateUrl;
                     document.querySelector('#public-url-link').href = publicUrl;
                     document.querySelector('#private-url-link').href = privateUrl;
                     document.querySelector('.hidden-urls').style.display = 'flex';
