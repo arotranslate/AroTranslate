@@ -785,15 +785,24 @@
     let _turnstileWidgetId = null;
 
     $("#submitFeedback").on("click", function () {
+        const submitButton = document.getElementById("submitFeedback");
+        if (submitButton.disabled) {
+            return;
+        }
+        submitButton.disabled = true;  // one submission per translation, no duplicate rows
+
         if (_turnstileWidgetId !== null) {
             turnstile.reset(_turnstileWidgetId);
             return;
         }
         _turnstileWidgetId = turnstile.render('#turnstile-container', {
             sitekey: '{{ turnstile_site_key }}',
+            'error-callback': function () { submitButton.disabled = false; },
+            'expired-callback': function () { submitButton.disabled = false; },
             callback: function (token) {
                 const feedbackText = document.getElementById("feedback").value;
-                const rating = document.querySelector('input[name="rate"]:checked') ? document.querySelector('input[name="rate"]:checked').value : null;
+                const ratingInput = document.querySelector('input[name="rate"]:checked');
+                const rating = ratingInput ? parseInt(ratingInput.value, 10) : null;
                 const email = document.getElementById("email").value.trim();
 
                 const original_text = document.getElementById("inputText").value;
@@ -820,7 +829,12 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(requestData)
                 })
-                .then(response => response.json())
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('HTTP ' + response.status);
+                    }
+                    return response.json();
+                })
                 .then(data => {
                     const publicUrl = document.location.origin + '/annotation/' + data.id;
                     const privateUrl = document.location.origin + '/annotation/' + data.id + "/" + data.private_id;
@@ -833,6 +847,7 @@
                 })
                 .catch(error => {
                     console.error('Error:', error);
+                    submitButton.disabled = false;
                     alert('Error submitting feedback.');
                 });
             }
