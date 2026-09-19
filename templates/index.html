@@ -70,7 +70,7 @@
         .container {
             background: white;
             padding: 20px;
-            border-radius: 8px;
+            border-radius: 16px;
             box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
         }
 
@@ -251,6 +251,25 @@
         .hidden-urls{
             display: none;
         }
+
+        .btn, .form-control, .output-div, .dropdown-menu {
+            border-radius: 12px;
+        }
+
+        .btn {
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .btn { transition: none; }
+            .btn:hover { transform: none; }
+        }
     </style>
 </head>
 <body style="padding-left: 15px; padding-right: 15px;">
@@ -348,7 +367,10 @@
                     </small>
                 </div>
             </div>
+        </section>
 
+        <section class="container mt-4">
+            <h5 id="feedback-heading" class="mb-3">Leave a review for your translation!</h5>
             <div class="row">
                 <div class="col-md-8 mb-3">
                     <div class="form-group textarea-container">
@@ -361,7 +383,7 @@
                 </div>
 
                 <div class="col-md-4 d-flex align-items-center midpoint-centered-div">
-                    <div style="margin-right: 10px;">Rate your experience:</div>
+                    <div id="rate-label" style="margin-right: 10px;">Your rating:</div>
                     <div id="stars" class="rate">
                         <input type="radio" id="star5" name="rate" value="5" />
                         <label for="star5" title="5 stars"></label>
@@ -381,7 +403,7 @@
 
             <div class="row">
                 <div class="col-md-12 mb-3">
-                    <button id="submitFeedback" class="btn btn-success btn-sm">Submit Feedback</button>
+                    <button id="submitFeedback" class="btn btn-outline-primary btn-sm">Submit Feedback</button>
                 </div>
             </div>
 
@@ -465,6 +487,8 @@
                     "p2": "Puteți traduce între oricare două dintre aromână, română și engleză în orice direcție. Limita de cuvinte este de aproximativ 1000 de cuvinte, dar aceasta depinde de constituția textului. De asemenea, vă recomandăm să folosiți semnele diacritice în input pentru cea mai bună calitate a traducerii.",
                     "p3": "Toate traducerile cu limba aromână ca limbă țintă sunt realizate implicit cu ortografia propusă de Tiberius Cunia ã/dz/lj/nj/sh/ts. Puteți ajusta ortografia pentru a folosi DIARO, standardizarea motivată lingvistic propusă de Matilda Caragiu Marioțeanu în Dicționarul ei aromân (macedo-vlah): ăâ/ḑ/ľ/ń/ș/ț. Dacă aromâna este selectată ca limbă sursă, recomandăm totuși utilizarea diacriticelor (Cunia sau DIARO, deoarece le convertim în ceva comun). În cele din urmă, traducerile sunt în general mai bune atunci când limba aromână este limba sursă, mai degrabă decât limba țintă.",
                     "disclaimer": "Disclaimer: aromâna este o limbă cu resurse foarte reduse și nu este standardizată, având multe varietăți. Datorită acestui fapt, calitatea traducerii este experimentală și, de multe ori, este mai mică decât ați putea, cu excepția unui sistem de traducere pentru limbi cu resurse medii spre mari. Pot apărea erori de traducere, în cazul în care anumite informații sunt ratate sau modificate. Cuvintele generate de model ar putea să nu fie nici măcar cuvinte aromâne reale. Vă rugăm să utilizați servicii profesionale de traducere umană pentru probleme sensibile care necesită o precizie ridicată.",
+                    "feedback-heading": "Lasă o recenzie traducerii primite!",
+                    "rate-label": "Nota ta:",
                     "feedback": "Comentariile tale sunt binevenite!",
                     "email": "Email (opțional) - pentru urmărire",
                     'star1': '1 stea',
@@ -497,6 +521,9 @@
                     "p1": "AroTranslate easti protlu sistem di traditsii cuprinzãtoare trã armãnã, limbã romãnã unicã zburãtã tu Balcani. Vedz la",
                     "p3": "Tuti traditsiile cu limba armãnã ca limbã di tsintã suntu adrati prit protocolu cu orthografia pripusã di Tiberius Cunia -dz/lj/nj/sh/ts. Putets s-ndridzets ortografia tra s-ufilisits DIARO, standardizarea motivatã lingvistic pripusã di Matilda Caragiu Mariotseanu tru Dictsionarlu a llei di limbã (Macedo-Vlach): ãã/dzã/lj/nj/sh/ts/a. Cara limba di izvur easti aleaptã armãna, nica u recomandãm ufilisearea a diacrititslor (Cunia icã DIARO, di cara li alãximu tru tsiva di arada). Neise, tradutsiile suntu, ngheneral, ma buni cãndu armãna easti limba di izvur, andicra di limba di tsintã.",
                     "disclaimer": "Disclaimer: Armãna easti unã limbã multu scãdzutã di resursi shi nu easti standardizatã, avãnda multi soiuri. Di itia a aesta, calitatea a tradutsiljei easti experientalã, shi di multi ori subtempereadzã atsea tsi s-poati s-exceptsã di la un sistem di tradutseri trã limbile di mesi shi analti izvuri. Pot s-aiba alathusi dit tradutsiri, iu nascanti informatsii suntu ratati ica suntu alaxiti. Zboarãli tsi li scoasi tru migdani urnekea nica s-poati s-hibã zboarãli di-alihea armãneascã. Vã placarsim sã ufilisits serviciile profesioniste di traduceri umanã trã probleme sensibile cari caftã accurateatsã analtã.",
+                    // English until a native speaker supplies the Aromanian wording
+                    "feedback-heading": "Leave a review for your translation!",
+                    "rate-label": "Your rating:",
                     "feedback": "Comentarili a tali suntu ghini viniti!",
                     "email": "Email (optsional) - trã urmãrire",
                     'star1': '1 steauã',
@@ -529,6 +556,8 @@
                     "p2": "You can translate between any two of Aromanian, Romanian and English in any direction. The word limit is around 1000 words, but this depends on the text's constitution. We also recommend using diacritics in the input for the best translation quality. Read more in",
                     "p3": "All translations with Aromanian as target language are made by default with the orthography proposed by Tiberius Cunia ã/dz/lj/nj/sh/ts. You can adjust the orthography to use DIARO, the linguistically-motivated standardization proposed by Matilda Caragiu Marioțeanu in her Aromanian (Macedo-Vlach) Dictionary: ăâ/ḑ/ľ/ń/ș/ț </a>. If Aromanian is selected as source language, we still recommend the usage of diacritics (Cunia or DIARO, as we convert them to something common). Lastly, translations are generally better when Aromanian is the source language, rather than the target language.",
                     "disclaimer": "Disclaimer: Aromanian is a very low resource language and is not standardized, having many varieties. Due to this, translation quality is experimental, and oftentimes subpar what you might except from a translation system for medium to high resource languages. There may occur translation errors, where certain information is missed or altered. The words generated by the model might not even be real Aromanian words. Please use professional human translation services for sensitive issues that require high accuracy.",
+                    "feedback-heading": "Leave a review for your translation!",
+                    "rate-label": "Your rating:",
                     "feedback": "Your feedback is welcome!",
                     "email": "Email (optional) - for follow-up",
                     'star1': '1 star',
@@ -542,7 +571,7 @@
                 }
             }
         
-            ids = ["translate-button", "language-info1", "language-info2", "ron-option1", "rup-option1", "ron-option2", "rup-option2", "dropdownInputLanguage", "dropdownOutputLanguage", "inputText", "about-us", "eng-option1", "eng-option2", "what-is", "usage", "p1", "p2", "p3", "disclaimer", "feedback", "email", "annotation-hint-text"]
+            ids = ["translate-button", "language-info1", "language-info2", "ron-option1", "rup-option1", "ron-option2", "rup-option2", "dropdownInputLanguage", "dropdownOutputLanguage", "inputText", "about-us", "eng-option1", "eng-option2", "what-is", "usage", "p1", "p2", "p3", "disclaimer", "feedback-heading", "rate-label", "feedback", "email", "annotation-hint-text"]
             for (var i = 0; i < ids.length; i++){
                 if (ids[i] == "inputText" || ids[i] == "feedback" || ids[i] == "email"){
                     var thing = document.getElementById(ids[i])
