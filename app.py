@@ -59,6 +59,16 @@ login_manager.login_message = 'Please log in to access this page.'
 def load_user(user_id):
     return db_repo.get_user_by_id(user_id)
 
+
+@login_manager.unauthorized_handler
+def unauthorized():
+    accept = request.headers.get("Accept", "")
+    if "application/json" in accept or request.headers.get("X-Requested-With") == "XMLHttpRequest":
+        return jsonify({"error": "Authentication required"}), 401  # JSON callers get 401, not the login HTML
+    flash(login_manager.login_message, 'error')
+    return redirect(url_for('login', next=request.url))
+
+
 def verify_turnstile(token):
     secret = app.config.get("TURNSTILE_SECRET_KEY")
     if not secret:
@@ -240,6 +250,7 @@ def diacritics():
 
 
 @app.route("/annotations", methods=["GET"])
+@login_required
 @limiter.limit("50 per minute")
 def get_annotations():
     try:
@@ -269,6 +280,7 @@ def get_annotations():
 
 
 @app.route("/annotations/<annotation_id>", methods=["GET"])
+@login_required
 @limiter.limit("50 per minute")
 def get_annotation_by_id(annotation_id):
     try:

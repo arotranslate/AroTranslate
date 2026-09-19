@@ -308,7 +308,12 @@
         try {
           const response = await fetch(
             `/annotations?limit=${limit}&offset=${currentOffset}`,
+            { headers: { Accept: "application/json" } },
           );
+
+          if (response.status === 401) {
+            throw new Error("Your session has expired. Please log in again.");
+          }
 
           if (!response.ok) {
             throw new Error(`HTTP error! status: ${response.status}`);
@@ -482,7 +487,13 @@
             '<i class="fas fa-spinner fa-spin"></i> Exporting...';
 
           // Fetch all annotations (using a high limit)
-          const response = await fetch("/annotations?limit=1000&offset=0");
+          const response = await fetch("/annotations?limit=1000&offset=0", {
+            headers: { Accept: "application/json" },
+          });
+
+          if (response.status === 401) {
+            throw new Error("Your session has expired. Please log in again.");
+          }
 
           if (!response.ok) {
             throw new Error(`HTTP error! status: ${response.status}`);
