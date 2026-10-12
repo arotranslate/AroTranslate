@@ -19,3 +19,17 @@ class Config:
     SECRET_KEY = os.getenv("SECRET_KEY")
     TURNSTILE_SITE_KEY = os.getenv("TURNSTILE_SITE_KEY", "")
     TURNSTILE_SECRET_KEY = os.getenv("TURNSTILE_SECRET_KEY", "")
+
+    # Email verification
+    BREVO_API_KEY = os.getenv("BREVO_API_KEY", "")
+    BREVO_SENDER_EMAIL = os.getenv("BREVO_SENDER_EMAIL", "")
+    BREVO_SENDER_NAME = os.getenv("BREVO_SENDER_NAME", "AroTranslate")
+    EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", "brevo")  # brevo | console
+    EMAIL_BACKGROUND_URL = os.getenv("EMAIL_BACKGROUND_URL", "")
+    EMAIL_CODE_TTL = int(os.getenv("EMAIL_CODE_TTL", "600"))
+    EMAIL_MAX_ATTEMPTS = int(os.getenv("EMAIL_MAX_ATTEMPTS", "5"))
+    EMAIL_RESEND_COOLDOWN = int(os.getenv("EMAIL_RESEND_COOLDOWN", "60"))
+    EMAIL_PER_ADDRESS_DAILY = int(os.getenv("EMAIL_PER_ADDRESS_DAILY", "10"))
+    EMAIL_DAILY_CAP = int(os.getenv("EMAIL_DAILY_CAP", "250"))
+    VERIFY_REQUEST_RATE = os.getenv("VERIFY_REQUEST_RATE", "30 per hour")
+    VERIFY_CONFIRM_RATE = os.getenv("VERIFY_CONFIRM_RATE", "60 per hour")
