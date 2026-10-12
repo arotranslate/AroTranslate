@@ -2,7 +2,7 @@ import logging
 import uuid
 from datetime import datetime, timezone
 from typing import List
-from pymongo import MongoClient
+from pymongo import MongoClient, ReturnDocument
 from pymongo.errors import ConnectionFailure, OperationFailure
 from config import Config
 from models import Annotation
@@ -14,6 +14,7 @@ logger = logging.getLogger(__name__)
 ANNOTATIONS_COLLECTION = "translation_annotations"
 USERS_COLLECTION = "users"
 ERROR_LEVELS_COLLECTION = "error_levels"
+EMAIL_VERIFICATIONS_COLLECTION = "email_verifications"
 
 DEFAULT_ERROR_LEVELS = [
     {"name": "minor", "color": "#007bff", "order": 1},
@@ -29,6 +30,7 @@ class MongoDBRepository:
     _annotations_collection = None
     _users_collection = None
     _error_levels_collection = None
+    _email_verifications_collection = None
 
     def __new__(cls):
         if cls._instance is None:
@@ -51,10 +53,14 @@ class MongoDBRepository:
             self._annotations_collection = self._db[ANNOTATIONS_COLLECTION]
             self._users_collection = self._db[USERS_COLLECTION]
             self._error_levels_collection = self._db[ERROR_LEVELS_COLLECTION]
+            self._email_verifications_collection = self._db[EMAIL_VERIFICATIONS_COLLECTION]
 
             self._users_collection.create_index("username", unique=True)
             self._error_levels_collection.create_index("name", unique=True)
             self._error_levels_collection.create_index("order")
+            # documents outlive the code itself: they also carry the rate accounting
+            self._email_verifications_collection.create_index("purge_at", expireAfterSeconds=0)
+            self._email_verifications_collection.create_index([("email", 1), ("created_at", -1)])
 
             # Seed default error levels if collection is empty
             self._seed_default_error_levels()
@@ -299,6 +305,64 @@ class MongoDBRepository:
         except Exception as e:
             logger.error(f"Failed to get error level names: {e}")
             return []
+
+    def insert_verification(self, email: str, code_hash: str, expires_at, purge_at):
+        try:
+            document = {
+                "email": email,
+                "code_hash": code_hash,
+                "attempts": 0,
+                "created_at": datetime.now(timezone.utc),
+                "expires_at": expires_at,
+                "purge_at": purge_at,
+            }
+            self._email_verifications_collection.insert_one(document)
+            return document
+        except Exception as e:
+            logger.error(f"Failed to store verification code: {e}")
+            raise
+
+    def get_latest_verification(self, email: str):
+        try:
+            return self._email_verifications_collection.find_one(
+                {"email": email}, sort=[("created_at", -1)]
+            )
+        except Exception as e:
+            logger.error(f"Failed to read verification code: {e}")
+            raise
+
+    def increment_verification_attempts(self, document_id):
+        """Count the attempt before comparing, so a race cannot buy extra tries."""
+        try:
+            return self._email_verifications_collection.find_one_and_update(
+                {"_id": document_id},
+                {"$inc": {"attempts": 1}},
+                return_document=ReturnDocument.AFTER,
+            )
+        except Exception as e:
+            logger.error(f"Failed to count verification attempt: {e}")
+            raise
+
+    def mark_verification_used(self, document_id):
+        """Spend the code without removing the row, which still carries the rate accounting."""
+        try:
+            self._email_verifications_collection.update_one(
+                {"_id": document_id}, {"$set": {"used": True, "code_hash": ""}}
+            )
+        except Exception as e:
+            logger.error(f"Failed to retire verification code: {e}")
+            raise
+
+    def count_verifications_since(self, since, email: str = None):
+        try:
+            query = {"created_at": {"$gte": since}}
+            if email:
+                query["email"] = email
+            return self._email_verifications_collection.count_documents(query)
+        except Exception as e:
+            logger.error(f"Failed to count verification codes: {e}")
+            raise
+
 
 
 def get_db_repository():
