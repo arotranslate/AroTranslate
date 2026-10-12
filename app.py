@@ -39,6 +39,12 @@ app.config['TURNSTILE_SECRET_KEY'] = Config.TURNSTILE_SECRET_KEY
 if not Config.TURNSTILE_SECRET_KEY:
     logger.warning("SECURITY: TURNSTILE_SECRET_KEY is not set, CAPTCHA verification is disabled")
 
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=Config.TALISMAN,  # same signal the app already uses for production
+)
+
 if Config.TALISMAN:
     logger.info("Using Talisman...")
     Talisman(app, force_https=True)
