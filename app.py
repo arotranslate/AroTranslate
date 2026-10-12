@@ -1,7 +1,12 @@
+import hashlib
+import hmac
 import logging
 import os
+import re
+import secrets
 import requests as http_requests
-from flask import Flask, jsonify, abort, request, render_template, redirect, url_for, flash
+from datetime import datetime, timedelta, timezone
+from flask import Flask, jsonify, abort, request, render_template, redirect, url_for, flash, session
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from flask_talisman import Talisman
@@ -14,6 +19,7 @@ from services.translation_service import (translate_text,
                                           convert_diacritics_from_orthography,
                                           )
 from services.db_repository import get_db_repository
+from services.email_service import send_verification_code
 from models import Annotation, User
 from utils.text_processing import get_language_code
 from utils.logger import configure_logging
@@ -38,6 +44,9 @@ app.config['TURNSTILE_SECRET_KEY'] = Config.TURNSTILE_SECRET_KEY
 
 if not Config.TURNSTILE_SECRET_KEY:
     logger.warning("SECURITY: TURNSTILE_SECRET_KEY is not set, CAPTCHA verification is disabled")
+
+if Config.EMAIL_BACKEND == "console":
+    logger.warning("EMAIL_BACKEND is 'console', verification codes are written to the log instead of being sent")
 
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
@@ -109,6 +118,40 @@ def normalize_stars(stars):
     return value
 
 
+EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+SUPPORTED_EMAIL_LANGS = ("ron", "en", "rup")
+
+
+def normalize_email(value):
+    email = str(value or "").strip().lower()
+    if not email or len(email) > 254 or not EMAIL_PATTERN.match(email):
+        abort(400, description="Invalid email address")
+    return email
+
+
+def generate_verification_code():
+    return f"{secrets.randbelow(10 ** 6):06d}"  # secrets, not random
+
+
+def hash_verification_code(code):
+    key = (app.config.get("SECRET_KEY") or "").encode()
+    return hmac.new(key, str(code).encode(), hashlib.sha256).hexdigest()
+
+
+def as_utc(value):
+    return value if value.tzinfo else value.replace(tzinfo=timezone.utc)  # mongo returns naive UTC
+
+
+def verified_emails():
+    return session.get("verified_emails", [])
+
+
+def mark_email_verified(email):
+    confirmed = [e for e in verified_emails() if e != email]
+    confirmed.append(email)
+    session["verified_emails"] = confirmed[-10:]  # keep the cookie small
+
+
 def initialize_default_admin():
     try:
         if not hasattr(db_repo, '_users_collection') or db_repo._users_collection is None:
@@ -143,7 +186,11 @@ initialize_default_admin()
 
 @app.route("/")
 def index():
-    return render_template("index.html", turnstile_site_key=app.config["TURNSTILE_SITE_KEY"])
+    return render_template(
+        "index.html",
+        turnstile_site_key=app.config["TURNSTILE_SITE_KEY"],
+        verified_emails=verified_emails(),
+    )
 
 
 @app.route("/health")
@@ -531,6 +578,65 @@ def admin_error_levels():
     return render_template("admin_error_levels.html")
 
 
+@app.route("/email-verification/request", methods=["POST"])
+@limiter.limit(Config.VERIFY_REQUEST_RATE)
+def request_email_verification():
+    data = request.get_json(silent=True) or {}
+    email = normalize_email(data.get("email"))
+    lang = data.get("lang") if data.get("lang") in SUPPORTED_EMAIL_LANGS else "en"
+
+    now = datetime.now(timezone.utc)
+    day_ago = now - timedelta(days=1)
+
+    latest = db_repo.get_latest_verification(email)
+    if latest and (now - as_utc(latest["created_at"])).total_seconds() < Config.EMAIL_RESEND_COOLDOWN:
+        abort(429, description="Please wait before asking for another code")
+
+    if db_repo.count_verifications_since(day_ago, email) >= Config.EMAIL_PER_ADDRESS_DAILY:
+        abort(429, description="Too many codes requested for this address today")
+
+    if db_repo.count_verifications_since(day_ago) >= Config.EMAIL_DAILY_CAP:
+        logger.warning("Daily email cap reached, refusing to send more verification codes")
+        abort(503, description="Email sending is unavailable right now")
+
+    code = generate_verification_code()
+    db_repo.insert_verification(
+        email=email,
+        code_hash=hash_verification_code(code),
+        expires_at=now + timedelta(seconds=Config.EMAIL_CODE_TTL),
+        purge_at=now + timedelta(days=1),  # outlives the code, for the rate accounting
+    )
+
+    if not send_verification_code(email, code, lang):
+        abort(503, description="Email sending is unavailable right now")
+
+    return jsonify({"status": "sent"}), 200
+
+
+@app.route("/email-verification/confirm", methods=["POST"])
+@limiter.limit(Config.VERIFY_CONFIRM_RATE)
+def confirm_email_verification():
+    data = request.get_json(silent=True) or {}
+    email = normalize_email(data.get("email"))
+    code = str(data.get("code", "")).strip()
+
+    record = db_repo.get_latest_verification(email)
+    if not record or record.get("used") or as_utc(record["expires_at"]) < datetime.now(timezone.utc):
+        abort(400, description="The code is wrong or has expired")
+
+    record = db_repo.increment_verification_attempts(record["_id"])  # count before comparing
+    if record["attempts"] > Config.EMAIL_MAX_ATTEMPTS:
+        db_repo.mark_verification_used(record["_id"])
+        abort(429, description="Too many attempts, ask for a new code")
+
+    if not hmac.compare_digest(record["code_hash"], hash_verification_code(code)):
+        abort(400, description="The code is wrong or has expired")
+
+    db_repo.mark_verification_used(record["_id"])  # single use
+    mark_email_verified(email)
+    return jsonify({"status": "verified"}), 200
+
+
 @app.route("/annotations", methods=["POST"])
 @limiter.limit("50 per minute")
 def create_annotation():
@@ -549,8 +655,12 @@ def create_annotation():
     input_language = data.get("input_language", "").strip()
     output_language = data.get("output_language", "").strip()
     email = data.get("email")
-    if email:
-        email = email.strip() or None
+    if email and str(email).strip():
+        email = normalize_email(email)
+        if email not in verified_emails():
+            abort(403, description="Email address is not verified")
+    else:
+        email = None
 
     if not original_text or not translated_text:
         abort(400, description="Missing original_text or translated_text")
