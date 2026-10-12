@@ -403,7 +403,20 @@
                         <textarea id="feedback" class="form-control" rows="3" placeholder="Your feedback is welcome!"></textarea>
                     </div>
                     <div class="form-group mt-2">
-                        <input type="email" id="email" class="form-control" placeholder="Email (optional) - for follow-up">
+                        <div class="input-group">
+                            <input type="email" id="email" class="form-control" placeholder="Email (optional) - for follow-up">
+                            <div class="input-group-append">
+                                <button id="requestCode" type="button" class="btn btn-outline-primary" style="display: none;">Verify</button>
+                            </div>
+                        </div>
+                        <div id="verify-row" class="input-group mt-2" style="display: none;">
+                            <input type="text" id="verification-code" class="form-control" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6-digit code">
+                            <div class="input-group-append">
+                                <button id="confirmCode" type="button" class="btn btn-primary">Confirm</button>
+                            </div>
+                        </div>
+                        <small id="verify-status" class="form-text" style="display: none;"></small>
+                        <button id="submitWithoutEmail" type="button" class="btn btn-link btn-sm p-0 mt-1" style="display: none;">Submit without email</button>
                     </div>
                 </div>
 
@@ -474,8 +487,40 @@
     <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.2/dist/umd/popper.min.js"></script>
     <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
     <script src="{{ url_for('static', filename='js/annotations.js') }}"></script>
+    <script id="verified-emails" type="application/json">{{ (verified_emails or [])|tojson }}</script>
     <script>
+        let currentLang = "en";
+        const placeholderIds = ["inputText", "feedback", "email", "verification-code"];
+
+        // status messages are rewritten as the flow moves, so they stay out of the setLang loop
+        const messages = {
+            "ron": {
+                "verify-sent": "Ți-am trimis un cod. Verifică și folderul Spam.",
+                "verify-success": "Adresă confirmată.",
+                "verify-wrong": "Cod greșit sau expirat.",
+                "verify-blocked": "Prea multe încercări. Cere un cod nou.",
+                "verify-throttled": "Prea multe cereri pentru această adresă. Încearcă mai târziu.",
+                "verify-unavailable": "Nu putem trimite emailuri acum.",
+                "verify-invalid": "Adresa de email nu pare validă.",
+                "verify-required": "Confirmă adresa de email, sau șterge-o ca să poți trimite.",
+                "verify-sending": "Se trimite..."
+            },
+            "en": {
+                "verify-sent": "We sent you a code. Check your Spam folder too.",
+                "verify-success": "Address confirmed.",
+                "verify-wrong": "Wrong or expired code.",
+                "verify-blocked": "Too many attempts. Ask for a new code.",
+                "verify-throttled": "Too many requests for this address. Try again later.",
+                "verify-unavailable": "We cannot send emails right now.",
+                "verify-invalid": "That email address does not look valid.",
+                "verify-required": "Confirm your email address, or clear it to submit.",
+                "verify-sending": "Sending..."
+            }
+        };
+        messages["rup"] = messages["en"];  // English until a native speaker supplies the wording
+
         function setLang(lang) {
+            currentLang = messages[lang] ? lang : "en";
             let contents = {
                 "ron": {
                     "translate-button": "Traduce",
@@ -509,6 +554,10 @@
                     'star5': '5 stele',
                     "public-url": "Vezi review-ul lăsat",
                     "private-url": "Editează review-ul",
+                    "requestCode": "Verifică",
+                    "confirmCode": "Confirmă",
+                    "submitWithoutEmail": "Trimite fără email",
+                    "verification-code": "Codul din 6 cifre",
                     "annotation-hint-text": "Pentru a adnota erori: selectați text din traducere, apoi clic dreapta pentru a alege nivelul erorii.",
                 },
                 "rup": {
@@ -544,6 +593,10 @@
                     'star5': '5 steali',
                     "public-url": "View your review",
                     "private-url": "Edit your review",
+                    "requestCode": "Verify",
+                    "confirmCode": "Confirm",
+                    "submitWithoutEmail": "Submit without email",
+                    "verification-code": "6-digit code",
                     "annotation-hint-text": "Trã s-adnotezi eroari: aledzi textu dit apridutsiri, soi clic dreptu trã s-aledzi nivellu a eroariljei.",
                 },
                 "en": {
@@ -578,13 +631,17 @@
                     'star5': '5 stars',
                     "public-url": "View your review",
                     "private-url": "Edit your review",
+                    "requestCode": "Verify",
+                    "confirmCode": "Confirm",
+                    "submitWithoutEmail": "Submit without email",
+                    "verification-code": "6-digit code",
                     "annotation-hint-text": "To annotate errors: select text in the translation, then right-click to choose an error level.",
                 }
             }
         
-            ids = ["translate-button", "language-info1", "language-info2", "ron-option1", "rup-option1", "ron-option2", "rup-option2", "dropdownInputLanguage", "dropdownOutputLanguage", "inputText", "about-us", "eng-option1", "eng-option2", "what-is", "usage", "p1", "p2", "p3", "disclaimer", "feedback-heading", "rate-label", "feedback", "email", "annotation-hint-text", "public-url", "private-url"]
+            ids = ["translate-button", "language-info1", "language-info2", "ron-option1", "rup-option1", "ron-option2", "rup-option2", "dropdownInputLanguage", "dropdownOutputLanguage", "inputText", "about-us", "eng-option1", "eng-option2", "what-is", "usage", "p1", "p2", "p3", "disclaimer", "feedback-heading", "rate-label", "feedback", "email", "annotation-hint-text", "public-url", "private-url", "requestCode", "confirmCode", "submitWithoutEmail", "verification-code"]
             for (var i = 0; i < ids.length; i++){
-                if (ids[i] == "inputText" || ids[i] == "feedback" || ids[i] == "email"){
+                if (placeholderIds.includes(ids[i])){
                     var thing = document.getElementById(ids[i])
                     thing.setAttribute('placeholder', contents[lang][ids[i]])
                 }else{
@@ -723,6 +780,115 @@
             });
         }
 
+        const verifiedEmails = new Set(JSON.parse(document.getElementById('verified-emails').textContent || '[]'));
+        const emailInput = document.getElementById('email');
+        const requestCodeButton = document.getElementById('requestCode');
+        const verifyRow = document.getElementById('verify-row');
+        const codeInput = document.getElementById('verification-code');
+        const confirmCodeButton = document.getElementById('confirmCode');
+        const verifyStatus = document.getElementById('verify-status');
+        const submitWithoutEmailButton = document.getElementById('submitWithoutEmail');
+
+        function currentEmail() {
+            return emailInput.value.trim().toLowerCase();
+        }
+
+        function emailIsConfirmed() {
+            return currentEmail() === '' || verifiedEmails.has(currentEmail());
+        }
+
+        function setVerifyStatus(key, tone) {
+            verifyStatus.textContent = messages[currentLang][key];
+            verifyStatus.className = 'form-text text-' + tone;
+            verifyStatus.style.display = 'block';
+        }
+
+        function hideVerifyArea() {
+            verifyRow.style.display = 'none';
+            verifyStatus.style.display = 'none';
+            submitWithoutEmailButton.style.display = 'none';
+        }
+
+        function refreshVerifyArea() {
+            const email = currentEmail();
+            const confirmed = verifiedEmails.has(email);
+            requestCodeButton.style.display = (email !== '' && !confirmed) ? 'block' : 'none';
+            if (email === '') {
+                hideVerifyArea();
+            } else if (confirmed) {
+                hideVerifyArea();
+                setVerifyStatus('verify-success', 'success');
+            }
+        }
+
+        emailInput.addEventListener('input', function () {
+            hideVerifyArea();
+            refreshVerifyArea();
+        });
+
+        requestCodeButton.addEventListener('click', function () {
+            const email = currentEmail();
+            if (!email) { return; }
+            requestCodeButton.disabled = true;
+            setVerifyStatus('verify-sending', 'muted');
+            fetch('/email-verification/request', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: email, lang: currentLang })
+            })
+            .then(response => {
+                requestCodeButton.disabled = false;
+                if (response.ok) {
+                    verifyRow.style.display = 'flex';
+                    codeInput.value = '';
+                    setVerifyStatus('verify-sent', 'muted');
+                } else if (response.status === 400) {
+                    setVerifyStatus('verify-invalid', 'danger');
+                } else if (response.status === 429) {
+                    setVerifyStatus('verify-throttled', 'danger');
+                } else {
+                    setVerifyStatus('verify-unavailable', 'danger');
+                    submitWithoutEmailButton.style.display = 'inline-block';  // the review matters more than the address
+                }
+            })
+            .catch(() => {
+                requestCodeButton.disabled = false;
+                setVerifyStatus('verify-unavailable', 'danger');
+                submitWithoutEmailButton.style.display = 'inline-block';
+            });
+        });
+
+        confirmCodeButton.addEventListener('click', function () {
+            const email = currentEmail();
+            confirmCodeButton.disabled = true;
+            fetch('/email-verification/confirm', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: email, code: codeInput.value.trim() })
+            })
+            .then(response => {
+                confirmCodeButton.disabled = false;
+                if (response.ok) {
+                    verifiedEmails.add(email);
+                    refreshVerifyArea();
+                } else {
+                    setVerifyStatus(response.status === 429 ? 'verify-blocked' : 'verify-wrong', 'danger');
+                }
+            })
+            .catch(() => {
+                confirmCodeButton.disabled = false;
+                setVerifyStatus('verify-wrong', 'danger');
+            });
+        });
+
+        submitWithoutEmailButton.addEventListener('click', function () {
+            emailInput.value = '';
+            refreshVerifyArea();
+            document.getElementById('submitFeedback').click();
+        });
+
+        refreshVerifyArea();
+
         // A new translation is a new subject, so the review starts over
         function resetFeedbackArea() {
             document.getElementById('feedback').value = '';
@@ -732,6 +898,7 @@
             });
             document.querySelector('.hidden-urls').style.display = 'none';
             document.getElementById('submitFeedback').disabled = false;
+            refreshVerifyArea();
         }
 
         document.getElementById('translate-button').addEventListener('click', function() {
@@ -813,6 +980,10 @@
     $("#submitFeedback").on("click", function () {
         const submitButton = document.getElementById("submitFeedback");
         if (submitButton.disabled) {
+            return;
+        }
+        if (!emailIsConfirmed()) {  // an address is only stored once its owner confirmed it
+            setVerifyStatus('verify-required', 'danger');
             return;
         }
         submitButton.disabled = true;  // one submission per translation, no duplicate rows
