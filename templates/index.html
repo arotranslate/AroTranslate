@@ -404,7 +404,7 @@
                     </div>
                     <div class="form-group mt-2">
                         <div class="input-group">
-                            <input type="email" id="email" class="form-control" placeholder="Email (optional) - for follow-up">
+                            <input type="email" id="email" class="form-control" placeholder="Email - for follow-up">
                             <div class="input-group-append">
                                 <button id="requestCode" type="button" class="btn btn-outline-primary" style="display: none;">Verify</button>
                             </div>
@@ -416,7 +416,6 @@
                             </div>
                         </div>
                         <small id="verify-status" class="form-text" style="display: none;"></small>
-                        <button id="submitWithoutEmail" type="button" class="btn btn-link btn-sm p-0 mt-1" style="display: none;">Submit without email</button>
                     </div>
                 </div>
 
@@ -502,7 +501,7 @@
                 "verify-throttled": "Prea multe cereri pentru această adresă. Încearcă mai târziu.",
                 "verify-unavailable": "Nu putem trimite emailuri acum.",
                 "verify-invalid": "Adresa de email nu pare validă.",
-                "verify-required": "Confirmă adresa de email, sau șterge-o ca să poți trimite.",
+                "verify-required": "Introdu o adresă de email și confirm-o ca să poți trimite.",
                 "verify-sending": "Se trimite..."
             },
             "en": {
@@ -513,7 +512,7 @@
                 "verify-throttled": "Too many requests for this address. Try again later.",
                 "verify-unavailable": "We cannot send emails right now.",
                 "verify-invalid": "That email address does not look valid.",
-                "verify-required": "Confirm your email address, or clear it to submit.",
+                "verify-required": "Enter an email address and confirm it before submitting.",
                 "verify-sending": "Sending..."
             }
         };
@@ -546,7 +545,7 @@
                     "feedback-heading": "Lasă o recenzie traducerii primite!",
                     "rate-label": "Nota ta:",
                     "feedback": "Comentariile tale sunt binevenite!",
-                    "email": "Email (opțional) - pentru urmărire",
+                    "email": "Email - pentru urmărire",
                     'star1': '1 stea',
                     'star2': '2 stele',
                     'star3': '3 stele',
@@ -556,7 +555,6 @@
                     "private-url": "Editează review-ul",
                     "requestCode": "Verifică",
                     "confirmCode": "Confirmă",
-                    "submitWithoutEmail": "Trimite fără email",
                     "verification-code": "Codul din 6 cifre",
                     "annotation-hint-text": "Pentru a adnota erori: selectați text din traducere, apoi clic dreapta pentru a alege nivelul erorii.",
                 },
@@ -585,7 +583,7 @@
                     "feedback-heading": "Leave a review for your translation!",
                     "rate-label": "Your rating:",
                     "feedback": "Comentarili a tali suntu ghini viniti!",
-                    "email": "Email (optsional) - trã urmãrire",
+                    "email": "Email - trã urmãrire",
                     'star1': '1 steauã',
                     'star2': '2 steali',
                     'star3': '3 steali',
@@ -595,7 +593,6 @@
                     "private-url": "Edit your review",
                     "requestCode": "Verify",
                     "confirmCode": "Confirm",
-                    "submitWithoutEmail": "Submit without email",
                     "verification-code": "6-digit code",
                     "annotation-hint-text": "Trã s-adnotezi eroari: aledzi textu dit apridutsiri, soi clic dreptu trã s-aledzi nivellu a eroariljei.",
                 },
@@ -623,7 +620,7 @@
                     "feedback-heading": "Leave a review for your translation!",
                     "rate-label": "Your rating:",
                     "feedback": "Your feedback is welcome!",
-                    "email": "Email (optional) - for follow-up",
+                    "email": "Email - for follow-up",
                     'star1': '1 star',
                     'star2': '2 stars',
                     'star3': '3 stars',
@@ -633,13 +630,12 @@
                     "private-url": "Edit your review",
                     "requestCode": "Verify",
                     "confirmCode": "Confirm",
-                    "submitWithoutEmail": "Submit without email",
                     "verification-code": "6-digit code",
                     "annotation-hint-text": "To annotate errors: select text in the translation, then right-click to choose an error level.",
                 }
             }
         
-            ids = ["translate-button", "language-info1", "language-info2", "ron-option1", "rup-option1", "ron-option2", "rup-option2", "dropdownInputLanguage", "dropdownOutputLanguage", "inputText", "about-us", "eng-option1", "eng-option2", "what-is", "usage", "p1", "p2", "p3", "disclaimer", "feedback-heading", "rate-label", "feedback", "email", "annotation-hint-text", "public-url", "private-url", "requestCode", "confirmCode", "submitWithoutEmail", "verification-code"]
+            ids = ["translate-button", "language-info1", "language-info2", "ron-option1", "rup-option1", "ron-option2", "rup-option2", "dropdownInputLanguage", "dropdownOutputLanguage", "inputText", "about-us", "eng-option1", "eng-option2", "what-is", "usage", "p1", "p2", "p3", "disclaimer", "feedback-heading", "rate-label", "feedback", "email", "annotation-hint-text", "public-url", "private-url", "requestCode", "confirmCode", "verification-code"]
             for (var i = 0; i < ids.length; i++){
                 if (placeholderIds.includes(ids[i])){
                     var thing = document.getElementById(ids[i])
@@ -787,14 +783,13 @@
         const codeInput = document.getElementById('verification-code');
         const confirmCodeButton = document.getElementById('confirmCode');
         const verifyStatus = document.getElementById('verify-status');
-        const submitWithoutEmailButton = document.getElementById('submitWithoutEmail');
 
         function currentEmail() {
             return emailInput.value.trim().toLowerCase();
         }
 
         function emailIsConfirmed() {
-            return currentEmail() === '' || verifiedEmails.has(currentEmail());
+            return verifiedEmails.has(currentEmail());
         }
 
         function setVerifyStatus(key, tone) {
@@ -806,7 +801,6 @@
         function hideVerifyArea() {
             verifyRow.style.display = 'none';
             verifyStatus.style.display = 'none';
-            submitWithoutEmailButton.style.display = 'none';
         }
 
         function refreshVerifyArea() {
@@ -848,13 +842,11 @@
                     setVerifyStatus('verify-throttled', 'danger');
                 } else {
                     setVerifyStatus('verify-unavailable', 'danger');
-                    submitWithoutEmailButton.style.display = 'inline-block';  // the review matters more than the address
                 }
             })
             .catch(() => {
                 requestCodeButton.disabled = false;
                 setVerifyStatus('verify-unavailable', 'danger');
-                submitWithoutEmailButton.style.display = 'inline-block';
             });
         });
 
@@ -879,12 +871,6 @@
                 confirmCodeButton.disabled = false;
                 setVerifyStatus('verify-wrong', 'danger');
             });
-        });
-
-        submitWithoutEmailButton.addEventListener('click', function () {
-            emailInput.value = '';
-            refreshVerifyArea();
-            document.getElementById('submitFeedback').click();
         });
 
         refreshVerifyArea();

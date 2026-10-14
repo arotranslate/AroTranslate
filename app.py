@@ -654,13 +654,9 @@ def create_annotation():
     feedback = data.get("feedback", "")
     input_language = data.get("input_language", "").strip()
     output_language = data.get("output_language", "").strip()
-    email = data.get("email")
-    if email and str(email).strip():
-        email = normalize_email(email)
-        if email not in verified_emails():
-            abort(403, description="Email address is not verified")
-    else:
-        email = None
+    email = normalize_email(data.get("email"))  # required: no review without a confirmed address
+    if email not in verified_emails():
+        abort(403, description="Email address is not verified")
 
     if not original_text or not translated_text:
         abort(400, description="Missing original_text or translated_text")

@@ -343,17 +343,20 @@ class SubmitGate(unittest.TestCase):
             fn(*args, **kwargs)
         self.assertEqual(ctx.exception.code, code)
 
-    def test_a_review_without_an_address_still_works(self):
-        body, status = self.submit()
-        self.assertEqual(status, 201)
-        self.assertIsNone(self.saved[0]["email"])
+    def test_a_review_without_an_address_is_refused(self):
+        # no feedback at all without a confirmed address
+        self.assertAborts(400, self.submit)
+        self.assertEqual(self.saved, [])
 
-    def test_a_blank_address_is_treated_as_absent(self):
+    def test_a_blank_address_is_refused(self):
         for blank in ("", "   ", None):
             self.build()
-            body, status = self.submit(email=blank)
-            self.assertEqual(status, 201)
-            self.assertIsNone(self.saved[0]["email"])
+            self.assertAborts(400, self.submit, email=blank)
+            self.assertEqual(self.saved, [])
+
+    def test_nothing_is_stored_without_an_address(self):
+        self.assertAborts(400, self.submit, feedback="pierdut")
+        self.assertEqual(self.saved, [])
 
     def test_an_unconfirmed_address_is_refused(self):
         self.assertAborts(403, self.submit, email="cineva@example.com")

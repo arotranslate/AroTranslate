@@ -90,9 +90,10 @@ module.exports = async function run() {
 
   // ---------- trimiterea dubla ----------
   {
-    const s = boot();
+    const s = boot({ verified: ['a@b.ro'] });
     await s.flush();
     const d = s.doc;
+    d.getElementById('email').value = 'a@b.ro';
     const btn = d.getElementById('submitFeedback');
 
     btn.click();
@@ -154,6 +155,7 @@ module.exports = async function run() {
   {
     const bodies = [];
     const s = boot({
+      verified: ['a@b.ro'],
       fetch: (url, init) => {
         if (String(url).includes('/error-levels')) return jsonResponse({ error_levels: [] });
         bodies.push(JSON.parse(init.body));
@@ -161,6 +163,7 @@ module.exports = async function run() {
       },
     });
     await s.flush();
+    s.doc.getElementById('email').value = 'a@b.ro';
     s.doc.getElementById('inputText').value = 'sursa';
     s.sandbox.annotationManager.setText('tradus');
     s.doc.getElementById('submitFeedback').click();
@@ -168,16 +171,18 @@ module.exports = async function run() {
     await s.flush();
     t.eq('fara stea bifata, stars e null', (bodies[0] || {}).stars, null);
     t.eq('si nu lista goala, cum trimitea inainte', Array.isArray((bodies[0] || {}).stars), false);
-    t.eq('fara email, se trimite null', (bodies[0] || {}).email, null);
+    t.eq('adresa confirmata insoteste recenzia', (bodies[0] || {}).email, 'a@b.ro');
   }
 
   // ---------- serverul raspunde cu eroare ----------
   {
     const s = boot({
+      verified: ['a@b.ro'],
       fetch: (url) => (String(url).includes('/error-levels') ? jsonResponse({ error_levels: [] }) : jsonResponse({ error: 'nope' }, false, 400)),
     });
     await s.flush();
     const d = s.doc;
+    d.getElementById('email').value = 'a@b.ro';
     d.getElementById('inputText').value = 'sursa';
     s.sandbox.annotationManager.setText('tradus');
     d.getElementById('submitFeedback').click();
@@ -212,7 +217,8 @@ module.exports = async function run() {
     return { s, posted };
   }
 
-  async function submitReview(s) {
+  async function submitReview(s, email) {
+    if (email) { s.doc.getElementById('email').value = email; }
     s.doc.getElementById('inputText').value = 'sursa';
     s.sandbox.annotationManager.setText('tradus');
     s.doc.getElementById('submitFeedback').click();
@@ -320,28 +326,57 @@ module.exports = async function run() {
       d.getElementById('verify-status').textContent.length > 0);
   }
 
-  // serviciul de email nu raspunde
+  // serviciul de email nu raspunde -- nu exista ocolire
   {
     const { s, posted } = bootVerify({ requestStatus: 503 });
     await s.flush();
     const d = s.doc;
+    t.eq('nu exista buton de ocolire in pagina', d.getElementById('submitWithoutEmail'), null);
+
     d.getElementById('email').value = 'cineva@example.com';
     d.getElementById('email').dispatch('input');
     d.getElementById('requestCode').click();
     await s.flush();
 
-    t.eq('se ofera trimiterea fara email',
-      d.getElementById('submitWithoutEmail').style.display, 'inline-block');
+    t.check('esecul e anuntat',
+      String(d.getElementById('verify-status').className).includes('danger'));
     t.eq('butonul de cerere redevine folosibil', d.getElementById('requestCode').disabled, false);
 
-    d.getElementById('submitWithoutEmail').click();
-    t.eq('adresa se goleste', d.getElementById('email').value, '');
-    const widget = s.calls.turnstile[s.calls.turnstile.length - 1];
-    if (widget) { widget.options.callback('tok'); }
+    await submitReview(s);
+    t.eq('recenzia nu pleaca cat timp codul nu a putut fi trimis',
+      posted.filter((p) => p.url.includes('/annotations')).length, 0);
+  }
+
+  // campul gol: nu mai e o optiune
+  {
+    const { s, posted } = bootVerify();
     await s.flush();
-    const review = posted.find((p) => p.url.includes('/annotations'));
-    t.check('recenzia pleaca si fara adresa', !!review);
-    t.eq('si pleaca chiar fara adresa', (review || {}).body.email, null);
+    const d = s.doc;
+    t.eq('fara adresa, butonul de verificare sta ascuns',
+      d.getElementById('requestCode').style.display, 'none');
+
+    await submitReview(s);
+    t.eq('recenzia fara adresa e oprita',
+      posted.filter((p) => p.url.includes('/annotations')).length, 0);
+    t.eq('butonul de trimitere nu ramane blocat', d.getElementById('submitFeedback').disabled, false);
+    t.eq('i se spune ce are de facut', d.getElementById('verify-status').style.display, 'block');
+    t.check('iar mesajul cere o adresa, nu doar confirmarea',
+      d.getElementById('verify-status').textContent.length > 0);
+  }
+
+  // adresa stearsa dupa confirmare inchide iar poarta
+  {
+    const { s, posted } = bootVerify({ verified: ['vechi@example.com'] });
+    await s.flush();
+    const d = s.doc;
+    d.getElementById('email').value = 'vechi@example.com';
+    d.getElementById('email').dispatch('input');
+    d.getElementById('email').value = '';
+    d.getElementById('email').dispatch('input');
+
+    await submitReview(s);
+    t.eq('golirea adresei nu deschide o portita',
+      posted.filter((p) => p.url.includes('/annotations')).length, 0);
   }
 
   // adresa confirmata intr-o vizita anterioara

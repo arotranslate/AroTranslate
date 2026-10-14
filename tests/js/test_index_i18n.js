@@ -98,6 +98,9 @@ module.exports = async function run() {
     for (const id of placeholderIds) {
       t.check(`${id} primeste placeholder in ${lang}`, !!d.getElementById(id).getAttribute('placeholder'));
     }
+    // the address is required, so no wording may still promise otherwise
+    t.check(`placeholderul de email nu mai zice "optional" in ${lang}`,
+      !/op[tțs]+ional/i.test(d.getElementById('email').getAttribute('placeholder')));
     t.check(`outputText primeste data-placeholder in ${lang}`,
       !!d.getElementById('outputText').getAttribute('data-placeholder'));
     const starTitles = starIds.map((id) => d.querySelector(`label[for='${id}']`).getAttribute('title'));
