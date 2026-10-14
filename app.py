@@ -52,6 +52,7 @@ app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=Config.TALISMAN,  # same signal the app already uses for production
+    PERMANENT_SESSION_LIFETIME=timedelta(days=Config.VERIFICATION_SESSION_DAYS),
 )
 
 if Config.TALISMAN:
@@ -150,6 +151,7 @@ def mark_email_verified(email):
     confirmed = [e for e in verified_emails() if e != email]
     confirmed.append(email)
     session["verified_emails"] = confirmed[-10:]  # keep the cookie small
+    session.permanent = True  # otherwise the browser, not us, decides how long this lasts
 
 
 def initialize_default_admin():

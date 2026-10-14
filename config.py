@@ -26,6 +26,7 @@ class Config:
     BREVO_SENDER_NAME = os.getenv("BREVO_SENDER_NAME", "AroTranslate")
     EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", "brevo")  # brevo | console
     EMAIL_BACKGROUND_URL = os.getenv("EMAIL_BACKGROUND_URL", "")
+    VERIFICATION_SESSION_DAYS = int(os.getenv("VERIFICATION_SESSION_DAYS", "7"))
     EMAIL_CODE_TTL = int(os.getenv("EMAIL_CODE_TTL", "600"))
     EMAIL_MAX_ATTEMPTS = int(os.getenv("EMAIL_MAX_ATTEMPTS", "5"))
     EMAIL_RESEND_COOLDOWN = int(os.getenv("EMAIL_RESEND_COOLDOWN", "60"))

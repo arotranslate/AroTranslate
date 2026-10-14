@@ -24,6 +24,11 @@ HELPERS = ["normalize_email", "generate_verification_code", "hash_verification_c
 ROUTES = ["request_email_verification", "confirm_email_verification"]
 
 
+class FakeSession(dict):
+    """Flask's session is a dict that also carries .permanent."""
+    permanent = False
+
+
 class FakeRepo:
     def __init__(self):
         self.docs = []
@@ -67,7 +72,7 @@ class Flow(unittest.TestCase):
             setattr(cfg, key, value)
 
         self.repo = FakeRepo()
-        self.session = {}
+        self.session = FakeSession()
         self.sent = []
         self.send_result = True
         self.request = types.SimpleNamespace(get_json=lambda silent=False: {})
@@ -289,6 +294,18 @@ class Flow(unittest.TestCase):
         self.assertLessEqual(len(self.session["verified_emails"]), 10)
         self.assertIn("user14@b.ro", self.session["verified_emails"])
 
+    def test_the_confirmation_is_given_a_lifetime_of_our_own(self):
+        # without this the cookie lasts as long as the browser feels like
+        self.ask()
+        self.confirm(self.sent[-1]["code"])
+        self.assertTrue(self.session.permanent)
+
+    def test_a_failed_confirmation_does_not_start_a_session(self):
+        self.ask()
+        with self.assertRaises(Aborted):
+            self.confirm("000000")
+        self.assertFalse(self.session.permanent)
+
     def test_reconfirming_does_not_duplicate_the_entry(self):
         self.ask()
         self.confirm(self.sent[-1]["code"])
@@ -302,7 +319,7 @@ class SubmitGate(unittest.TestCase):
 
     def build(self):
         self.saved = []
-        self.session = {}
+        self.session = FakeSession()
         self.request = types.SimpleNamespace(get_json=lambda silent=False: {})
 
         repo = types.SimpleNamespace(

@@ -159,6 +159,11 @@ class SessionCookie(unittest.TestCase):
         # TALISMAN is the flag the app already uses to mean "in production"
         self.assertIn("SESSION_COOKIE_SECURE=Config.TALISMAN", self.src)
 
+    def test_the_confirmation_has_a_lifetime_we_control(self):
+        # no Expires on the cookie means the browser decides, and they disagree
+        self.assertIn("PERMANENT_SESSION_LIFETIME=timedelta(days=Config.VERIFICATION_SESSION_DAYS)", self.src)
+        self.assertIn("session.permanent = True", self.src)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
