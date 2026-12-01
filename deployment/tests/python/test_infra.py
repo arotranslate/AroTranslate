@@ -14,7 +14,7 @@ import types
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from harness import ROOT, load_functions, source  # noqa: E402
+from harness import REPO_ROOT, load_functions, repo_source, source  # noqa: E402
 
 COMPOSE_FILES = ["docker-compose.yml", "docker-compose_build.yml"]
 MODEL = "NLLB-rup-ron-eng-ct2-v2"
@@ -97,7 +97,8 @@ class TurnstileWiring(unittest.TestCase):
 
 class RepositoryHygiene(unittest.TestCase):
     def tracked(self):
-        out = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True)
+        # from the repo root, so the whole tree is listed, not just deployment/
+        out = subprocess.run(["git", "ls-files"], cwd=REPO_ROOT, capture_output=True, text=True)
         if out.returncode != 0:
             # inside the container the worktree's .git points outside it
             self.skipTest("git nu e utilizabil aici")
@@ -105,11 +106,11 @@ class RepositoryHygiene(unittest.TestCase):
 
     def test_secrets_and_the_model_are_not_committed(self):
         files = self.tracked()
-        self.assertNotIn(".env", files)
-        self.assertFalse([f for f in files if f.startswith(MODEL + "/")], "modelul a ajuns in git")
+        self.assertFalse([f for f in files if os.path.basename(f) == ".env"], ".env a ajuns in git")
+        self.assertFalse([f for f in files if MODEL + "/" in f], "modelul a ajuns in git")
 
     def test_both_are_ignored(self):
-        ignored = source(".gitignore")
+        ignored = repo_source(".gitignore")
         self.assertIn(".env", ignored)
         self.assertIn(MODEL, ignored)
 

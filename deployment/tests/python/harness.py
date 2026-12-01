@@ -16,10 +16,16 @@ import io
 import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+REPO_ROOT = os.path.dirname(ROOT)  # the app lives in deployment/, git metadata a level above
 
 
 def source(rel="app.py"):
     with io.open(os.path.join(ROOT, rel), encoding="utf-8") as fh:
+        return fh.read()
+
+
+def repo_source(rel):
+    with io.open(os.path.join(REPO_ROOT, rel), encoding="utf-8") as fh:
         return fh.read()
 
 
