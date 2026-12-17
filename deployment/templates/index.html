@@ -14,15 +14,36 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="AroTranslate: Aromanian Translation Tool">
     <meta name="twitter:description" content="Translate between Aromanian, Romanian, and English with AroTranslate, the first comprehensive Aromanian translation system.">
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
     <link href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
     <style>
+        :root {
+            --action: #007bff;
+            --ink: #1b2a4a;
+            --ground: #eef2f8;
+            --edge: #d8e0ec;
+            --muted: #5a6b85;
+            /* lozenge lattice, the geometry of Balkan weaving */
+            --weave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cg fill='none' stroke='%231b2a4a' stroke-opacity='.07'%3E%3Cpath d='M0 20L20 0L40 20L20 40Z'/%3E%3Cpath d='M20 13L27 20L20 27L13 20Z'/%3E%3C/g%3E%3C/svg%3E");
+        }
+
         body {
-            background-color: #f1f1f1;
+            background-color: var(--ground);
+            background-image: var(--weave), linear-gradient(180deg, #f7fafd 0%, var(--ground) 100%);
+            background-attachment: fixed;
             font-family: sans-serif;
             min-height: 100vh;
             display: flex;
             flex-direction: column;
+        }
+
+        h1, h4, h5 {
+            color: var(--ink);
+        }
+
+        .form-control {
+            border-color: var(--edge);
         }
 
         footer{
@@ -62,14 +83,14 @@
         }
 
         textarea, select {
-            border: 1px solid #ced4da;
+            border: 1px solid var(--edge);
             border-radius: 0.25rem;
         }
 
         .container {
             background: white;
             padding: 20px;
-            border-radius: 8px;
+            border-radius: 16px;
             box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
         }
 
@@ -126,7 +147,7 @@
             z-index: 1000; /* Ensure dropdown menu is on top */
         }
         .custom-heading p {
-            color: #6c757d; /* Slightly grey color */
+            color: var(--muted); /* Slightly grey color */
             font-weight: 510; /* Thicker font weight */
             margin-bottom: 0;
         }
@@ -145,13 +166,130 @@
         }
         .vintage-text {
             font-family: 'Courier New', Courier, monospace; /* Classic computer font */
-            color: #808080; /* Grey color */
+            color: var(--muted); /* Grey color */
             font-size: 12px; /* Smaller font size */
         }
 
         #diacritics {
             display: none; /* Initially hide the element */
         } 
+
+        .output-div {
+            min-height: calc(1.5em * 8 + 1rem);
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            resize: none;
+        }
+
+        .output-div:empty::before {
+            content: attr(data-placeholder);
+            color: var(--muted);
+        }
+
+        .error-right-click-menu {
+            display: none;
+            z-index: 1000;
+            position: absolute;
+            overflow: hidden;
+            border: 1px solid #CCC;
+            white-space: nowrap;
+            font-family: sans-serif;
+            background: #FFF;
+            color: #333;
+            border-radius: 5px;
+            margin: 0px;
+            padding-left: 0;
+        }
+
+        .error-right-click-menu li {
+            padding: 4px 8px;
+            cursor: pointer;
+            list-style-type: none;
+            color: whitesmoke;
+        }
+
+        .error-right-click-menu li:hover {
+            background-color: #DEF;
+        }
+
+        #clear-error{
+            color: black;
+        }
+
+        #outputText{
+            background-color: #e8eef6;
+        }
+
+        .rate {
+            float: left;
+            height: 46px;
+            padding: 0 10px;
+            display: flex;
+            flex-direction: row-reverse;
+        }
+        .rate:not(:checked) > input {
+            position:absolute;
+            top:-9999px;
+        }
+        .rate:not(:checked) > label {
+            float:right;
+            width:1em;
+            overflow:hidden;
+            white-space:nowrap;
+            cursor:pointer;
+            font-size:30px;
+            color:#ccc;
+        }
+        .rate:not(:checked) > label:before {
+            content: '★ ';
+        }
+        .rate > input:checked ~ label {
+            color: #ffc700;    
+        }
+        .rate:not(:checked) > label:hover,
+        .rate:not(:checked) > label:hover ~ label {
+            color: #deb217;  
+        }
+        .rate > input:checked + label:hover,
+        .rate > input:checked + label:hover ~ label,
+        .rate > input:checked ~ label:hover,
+        .rate > input:checked ~ label:hover ~ label,
+        .rate > label:hover ~ input:checked ~ label {
+            color: #c59b08;
+        }
+        .midpoint-centered-div{
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        #submitFeedback, #translate-button{
+            width: 100%;
+            height: 3em;
+        }
+        .hidden-urls{
+            display: none;
+        }
+
+        .btn, .form-control, .output-div, .dropdown-menu {
+            border-radius: 12px;
+        }
+
+        .btn {
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .btn { transition: none; }
+            .btn:hover { transform: none; }
+        }
     </style>
 </head>
 <body style="padding-left: 15px; padding-right: 15px;">
@@ -206,7 +344,6 @@
                             <span class="sr-only">Copy input text</span>
                         </button>
                     </div>
-                    <button id="translate-button" class="btn btn-primary btn-sm">Translate</button>
                 </div>
                 <div class="col-md-6">
                     <div class="row">
@@ -231,7 +368,9 @@
                     </div>
                     <div class="form-group textarea-container">
                         <label for="outputText" class="sr-only">Output Text</label>
-                        <textarea id="outputText" class="form-control" rows="8" placeholder="Translation will appear here" readonly></textarea>
+                        <!-- <textarea id="outputText" class="form-control" rows="8" readonly></textarea> -->
+                        <div id="outputText" contenteditable="True" role="textbox" aria-multiline="true" class="form-control output-div" data-placeholder="Translation will appear here" onbeforeinput="return false"></div>
+                        
                         <button id="copyOutputText" class="copy-button" title="Copy">
                             <i class="fas fa-copy" aria-hidden="true"></i>
                             <span class="sr-only">Copy output text</span>
@@ -242,6 +381,81 @@
                         </button>
                     </div>
                     <p class="vintage-text text-right" id="translate_time"></p>
+                    <small id="annotation-hint" style="display:none; color: #6c757d;">
+                        <i class="fas fa-info-circle"></i> <span id="annotation-hint-text">To annotate errors: select text in the translation, then right-click to choose an error level.</span>
+                    </small>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-12">
+                    <button id="translate-button" class="btn btn-primary btn-sm">Translate</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="container mt-4">
+            <h5 id="feedback-heading" class="mb-3">Leave a review for your translation!</h5>
+            <div class="row">
+                <div class="col-md-8 mb-3">
+                    <div class="form-group textarea-container">
+                        <label for="feedback" class="sr-only">Feedback</label>
+                        <textarea id="feedback" class="form-control" rows="3" placeholder="Your feedback is welcome!"></textarea>
+                    </div>
+                    <div class="form-group mt-2">
+                        <div class="input-group">
+                            <input type="email" id="email" class="form-control" placeholder="Email - for follow-up">
+                            <div class="input-group-append">
+                                <button id="requestCode" type="button" class="btn btn-outline-primary" style="display: none;">Verify</button>
+                            </div>
+                        </div>
+                        <div id="verify-row" class="input-group mt-2" style="display: none;">
+                            <input type="text" id="verification-code" class="form-control" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6-digit code">
+                            <div class="input-group-append">
+                                <button id="confirmCode" type="button" class="btn btn-primary">Confirm</button>
+                            </div>
+                        </div>
+                        <small id="verify-status" class="form-text" style="display: none;"></small>
+                    </div>
+                </div>
+
+                <div class="col-md-4 d-flex align-items-center midpoint-centered-div">
+                    <div id="rate-label" style="margin-right: 10px;">Your rating:</div>
+                    <div id="stars" class="rate">
+                        <input type="radio" id="star5" name="rate" value="5" />
+                        <label for="star5" title="5 stars"></label>
+                        <input type="radio" id="star4" name="rate" value="4" />
+                        <label for="star4" title="4 stars"></label>
+                        <input type="radio" id="star3" name="rate" value="3" />
+                        <label for="star3" title="3 stars"></label>
+                        <input type="radio" id="star2" name="rate" value="2" />
+                        <label for="star2" title="2 stars"></label>
+                        <input type="radio" id="star1" name="rate" value="1" />
+                        <label for="star1" title="1 star"></label>
+                    </div>
+                </div>
+            </div>
+
+            <div id="turnstile-container" class="mb-2"></div>
+
+            <div class="row">
+                <div class="col-md-12 mb-3">
+                    <button id="submitFeedback" class="btn btn-outline-primary btn-sm">Submit Feedback</button>
+                </div>
+            </div>
+
+            <div class="row hidden-urls">
+                <div class="col-md-12 mb-3">
+                    <a id="public-url-link" href="#" target="_blank" rel="noopener" class="btn btn-outline-primary mr-2">
+                        <i class="fas fa-eye" aria-hidden="true"></i> <span id="public-url">View your review</span>
+                    </a>
+                    <a id="private-url-link" href="#" target="_blank" rel="noopener" class="btn btn-primary mr-2">
+                        <i class="fas fa-pen" aria-hidden="true"></i> <span id="private-url">Edit your review</span>
+                    </a>
+                    <button id="copyPrivateUrl" type="button" class="btn btn-outline-secondary" title="Copy">
+                        <i class="fas fa-copy" aria-hidden="true"></i>
+                        <span class="sr-only">Copy edit link</span>
+                    </button>
                 </div>
             </div>
         </section>
@@ -264,12 +478,48 @@
         </p>
     </footer> 
 
+    <ul class='error-right-click-menu'>
+        <!-- Menu items are dynamically generated by AnnotationManager -->
+    </ul>
+
     <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.2/dist/umd/popper.min.js"></script>
     <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
-    <script src="script.js"></script>
+    <script src="{{ url_for('static', filename='js/annotations.js') }}"></script>
+    <script id="verified-emails" type="application/json">{{ (verified_emails or [])|tojson }}</script>
     <script>
+        let currentLang = "en";
+        const placeholderIds = ["inputText", "feedback", "email", "verification-code"];
+
+        // status messages are rewritten as the flow moves, so they stay out of the setLang loop
+        const messages = {
+            "ron": {
+                "verify-sent": "Ți-am trimis un cod. Verifică și folderul Spam.",
+                "verify-success": "Adresă confirmată.",
+                "verify-wrong": "Cod greșit sau expirat.",
+                "verify-blocked": "Prea multe încercări. Cere un cod nou.",
+                "verify-throttled": "Prea multe cereri pentru această adresă. Încearcă mai târziu.",
+                "verify-unavailable": "Nu putem trimite emailuri acum.",
+                "verify-invalid": "Adresa de email nu pare validă.",
+                "verify-required": "Introdu o adresă de email și confirm-o ca să poți trimite.",
+                "verify-sending": "Se trimite..."
+            },
+            "en": {
+                "verify-sent": "We sent you a code. Check your Spam folder too.",
+                "verify-success": "Address confirmed.",
+                "verify-wrong": "Wrong or expired code.",
+                "verify-blocked": "Too many attempts. Ask for a new code.",
+                "verify-throttled": "Too many requests for this address. Try again later.",
+                "verify-unavailable": "We cannot send emails right now.",
+                "verify-invalid": "That email address does not look valid.",
+                "verify-required": "Enter an email address and confirm it before submitting.",
+                "verify-sending": "Sending..."
+            }
+        };
+        messages["rup"] = messages["en"];  // English until a native speaker supplies the wording
+
         function setLang(lang) {
+            currentLang = messages[lang] ? lang : "en";
             let contents = {
                 "ron": {
                     "translate-button": "Traduce",
@@ -278,7 +528,7 @@
                     "ron-option1": "Română",
                     "rup-option1": "Aromână",
                     "eng-option1": "Engleză",
-                    "ron-option2": "Română", 
+                    "ron-option2": "Română",
                     "rup-option2": "Aromână",
                     "eng-option2": "Engleză",
                     "dropdownInputLanguage": "Aromână",
@@ -291,16 +541,31 @@
                     "p1": "AroTranslate este primul sistem cuprinzător de traducere pentru aromână, o limbă romanică unică și pe cale de dispariție, vorbită în zona Balcanilor. Citește mai mult la",
                     "p2": "Puteți traduce între oricare două dintre aromână, română și engleză în orice direcție. Limita de cuvinte este de aproximativ 1000 de cuvinte, dar aceasta depinde de constituția textului. De asemenea, vă recomandăm să folosiți semnele diacritice în input pentru cea mai bună calitate a traducerii.",
                     "p3": "Toate traducerile cu limba aromână ca limbă țintă sunt realizate implicit cu ortografia propusă de Tiberius Cunia ã/dz/lj/nj/sh/ts. Puteți ajusta ortografia pentru a folosi DIARO, standardizarea motivată lingvistic propusă de Matilda Caragiu Marioțeanu în Dicționarul ei aromân (macedo-vlah): ăâ/ḑ/ľ/ń/ș/ț. Dacă aromâna este selectată ca limbă sursă, recomandăm totuși utilizarea diacriticelor (Cunia sau DIARO, deoarece le convertim în ceva comun). În cele din urmă, traducerile sunt în general mai bune atunci când limba aromână este limba sursă, mai degrabă decât limba țintă.",
-                    "disclaimer": "Disclaimer: aromâna este o limbă cu resurse foarte reduse și nu este standardizată, având multe varietăți. Datorită acestui fapt, calitatea traducerii este experimentală și, de multe ori, este mai mică decât ați putea, cu excepția unui sistem de traducere pentru limbi cu resurse medii spre mari. Pot apărea erori de traducere, în cazul în care anumite informații sunt ratate sau modificate. Cuvintele generate de model ar putea să nu fie nici măcar cuvinte aromâne reale. Vă rugăm să utilizați servicii profesionale de traducere umană pentru probleme sensibile care necesită o precizie ridicată."
+                    "disclaimer": "Disclaimer: aromâna este o limbă cu resurse foarte reduse și nu este standardizată, având multe varietăți. Datorită acestui fapt, calitatea traducerii este experimentală și, de multe ori, este mai mică decât ați putea, cu excepția unui sistem de traducere pentru limbi cu resurse medii spre mari. Pot apărea erori de traducere, în cazul în care anumite informații sunt ratate sau modificate. Cuvintele generate de model ar putea să nu fie nici măcar cuvinte aromâne reale. Vă rugăm să utilizați servicii profesionale de traducere umană pentru probleme sensibile care necesită o precizie ridicată.",
+                    "feedback-heading": "Lasă o recenzie traducerii primite!",
+                    "rate-label": "Nota ta:",
+                    "feedback": "Comentariile tale sunt binevenite!",
+                    "email": "Email - pentru urmărire",
+                    'star1': '1 stea',
+                    'star2': '2 stele',
+                    'star3': '3 stele',
+                    'star4': '4 stele',
+                    'star5': '5 stele',
+                    "public-url": "Vezi review-ul lăsat",
+                    "private-url": "Editează review-ul",
+                    "requestCode": "Verifică",
+                    "confirmCode": "Confirmă",
+                    "verification-code": "Codul din 6 cifre",
+                    "annotation-hint-text": "Pentru a adnota erori: selectați text din traducere, apoi clic dreapta pentru a alege nivelul erorii.",
                 },
-                "rup": {  
+                "rup": {
                     "translate-button": "Apridutse",
                     "language-info1": "Limbã",
                     "language-info2": "Limbã",
                     "ron-option1": "Romãnã",
                     "rup-option1": "Armãnã",
                     "eng-option1": "Inglezã",
-                    "ron-option2": "Romãnã", 
+                    "ron-option2": "Romãnã",
                     "rup-option2": "Armãnã",
                     "eng-option2": "Inglezã",
                     "dropdownInputLanguage": "Armãnã",
@@ -313,16 +578,32 @@
                     "p2": "Pots s-apridutsets anamisa di itsi dauã ditu armãnã, romãnã shi englezã tru itsi directsie. Limitã di zboarã easti di aproapea 1000 di zboarã, ama aestã tsãni di constitutsiunea a textului. Tutunãoarã, recomandãm ufilisearea a diacritilor tru intrãturã trã nai ma bunã calitate di tradutsire.",
                     "p1": "AroTranslate easti protlu sistem di traditsii cuprinzãtoare trã armãnã, limbã romãnã unicã zburãtã tu Balcani. Vedz la",
                     "p3": "Tuti traditsiile cu limba armãnã ca limbã di tsintã suntu adrati prit protocolu cu orthografia pripusã di Tiberius Cunia -dz/lj/nj/sh/ts. Putets s-ndridzets ortografia tra s-ufilisits DIARO, standardizarea motivatã lingvistic pripusã di Matilda Caragiu Mariotseanu tru Dictsionarlu a llei di limbã (Macedo-Vlach): ãã/dzã/lj/nj/sh/ts/a. Cara limba di izvur easti aleaptã armãna, nica u recomandãm ufilisearea a diacrititslor (Cunia icã DIARO, di cara li alãximu tru tsiva di arada). Neise, tradutsiile suntu, ngheneral, ma buni cãndu armãna easti limba di izvur, andicra di limba di tsintã.",
-                    "disclaimer": "Disclaimer: Armãna easti unã limbã multu scãdzutã di resursi shi nu easti standardizatã, avãnda multi soiuri. Di itia a aesta, calitatea a tradutsiljei easti experientalã, shi di multi ori subtempereadzã atsea tsi s-poati s-exceptsã di la un sistem di tradutseri trã limbile di mesi shi analti izvuri. Pot s-aiba alathusi dit tradutsiri, iu nascanti informatsii suntu ratati ica suntu alaxiti. Zboarãli tsi li scoasi tru migdani urnekea nica s-poati s-hibã zboarãli di-alihea armãneascã. Vã placarsim sã ufilisits serviciile profesioniste di traduceri umanã trã probleme sensibile cari caftã accurateatsã analtã."
+                    "disclaimer": "Disclaimer: Armãna easti unã limbã multu scãdzutã di resursi shi nu easti standardizatã, avãnda multi soiuri. Di itia a aesta, calitatea a tradutsiljei easti experientalã, shi di multi ori subtempereadzã atsea tsi s-poati s-exceptsã di la un sistem di tradutseri trã limbile di mesi shi analti izvuri. Pot s-aiba alathusi dit tradutsiri, iu nascanti informatsii suntu ratati ica suntu alaxiti. Zboarãli tsi li scoasi tru migdani urnekea nica s-poati s-hibã zboarãli di-alihea armãneascã. Vã placarsim sã ufilisits serviciile profesioniste di traduceri umanã trã probleme sensibile cari caftã accurateatsã analtã.",
+                    // English until a native speaker supplies the Aromanian wording
+                    "feedback-heading": "Leave a review for your translation!",
+                    "rate-label": "Your rating:",
+                    "feedback": "Comentarili a tali suntu ghini viniti!",
+                    "email": "Email - trã urmãrire",
+                    'star1': '1 steauã',
+                    'star2': '2 steali',
+                    'star3': '3 steali',
+                    'star4': '4 steali',
+                    'star5': '5 steali',
+                    "public-url": "View your review",
+                    "private-url": "Edit your review",
+                    "requestCode": "Verify",
+                    "confirmCode": "Confirm",
+                    "verification-code": "6-digit code",
+                    "annotation-hint-text": "Trã s-adnotezi eroari: aledzi textu dit apridutsiri, soi clic dreptu trã s-aledzi nivellu a eroariljei.",
                 },
-                "en": {  
+                "en": {
                     "translate-button": "Translate",
                     "language-info1": "Language",
                     "language-info2": "Language",
                     "ron-option1": "Romanian",
                     "rup-option1": "Aromanian",
                     "eng-option1": "English",
-                    "ron-option2": "Romanian", 
+                    "ron-option2": "Romanian",
                     "rup-option2": "Aromanian",
                     "eng-option2": "English",
                     "dropdownInputLanguage": "Aromanian",
@@ -335,13 +616,28 @@
                     "p1": "AroTranslate is the first comprehensive translation system for Aromanian, a unique and endangered Romance language spoken by over 300,000 people in the Balkans. Read more in",
                     "p2": "You can translate between any two of Aromanian, Romanian and English in any direction. The word limit is around 1000 words, but this depends on the text's constitution. We also recommend using diacritics in the input for the best translation quality. Read more in",
                     "p3": "All translations with Aromanian as target language are made by default with the orthography proposed by Tiberius Cunia ã/dz/lj/nj/sh/ts. You can adjust the orthography to use DIARO, the linguistically-motivated standardization proposed by Matilda Caragiu Marioțeanu in her Aromanian (Macedo-Vlach) Dictionary: ăâ/ḑ/ľ/ń/ș/ț </a>. If Aromanian is selected as source language, we still recommend the usage of diacritics (Cunia or DIARO, as we convert them to something common). Lastly, translations are generally better when Aromanian is the source language, rather than the target language.",
-                    "disclaimer": "Disclaimer: Aromanian is a very low resource language and is not standardized, having many varieties. Due to this, translation quality is experimental, and oftentimes subpar what you might except from a translation system for medium to high resource languages. There may occur translation errors, where certain information is missed or altered. The words generated by the model might not even be real Aromanian words. Please use professional human translation services for sensitive issues that require high accuracy."
+                    "disclaimer": "Disclaimer: Aromanian is a very low resource language and is not standardized, having many varieties. Due to this, translation quality is experimental, and oftentimes subpar what you might except from a translation system for medium to high resource languages. There may occur translation errors, where certain information is missed or altered. The words generated by the model might not even be real Aromanian words. Please use professional human translation services for sensitive issues that require high accuracy.",
+                    "feedback-heading": "Leave a review for your translation!",
+                    "rate-label": "Your rating:",
+                    "feedback": "Your feedback is welcome!",
+                    "email": "Email - for follow-up",
+                    'star1': '1 star',
+                    'star2': '2 stars',
+                    'star3': '3 stars',
+                    'star4': '4 stars',
+                    'star5': '5 stars',
+                    "public-url": "View your review",
+                    "private-url": "Edit your review",
+                    "requestCode": "Verify",
+                    "confirmCode": "Confirm",
+                    "verification-code": "6-digit code",
+                    "annotation-hint-text": "To annotate errors: select text in the translation, then right-click to choose an error level.",
                 }
             }
         
-            ids = ["translate-button", "language-info1", "language-info2", "ron-option1", "rup-option1", "ron-option2", "rup-option2", "dropdownInputLanguage", "dropdownOutputLanguage", "inputText", "outputText", "about-us", "eng-option1", "eng-option2", "what-is", "usage", "p1", "p2", "p3", "disclaimer"]
+            ids = ["translate-button", "language-info1", "language-info2", "ron-option1", "rup-option1", "ron-option2", "rup-option2", "dropdownInputLanguage", "dropdownOutputLanguage", "inputText", "about-us", "eng-option1", "eng-option2", "what-is", "usage", "p1", "p2", "p3", "disclaimer", "feedback-heading", "rate-label", "feedback", "email", "annotation-hint-text", "public-url", "private-url", "requestCode", "confirmCode", "verification-code"]
             for (var i = 0; i < ids.length; i++){
-                if (ids[i] == "inputText" || ids[i] == "outputText"){
+                if (placeholderIds.includes(ids[i])){
                     var thing = document.getElementById(ids[i])
                     thing.setAttribute('placeholder', contents[lang][ids[i]])
                 }else{
@@ -349,6 +645,15 @@
                     thing.textContent = contents[lang][ids[i]]
                 }
             }
+            
+            document.getElementById("outputText").setAttribute('data-placeholder', contents[lang]["outputText"])
+
+            ids = ["star1", "star2", "star3", "star4", "star5"]
+            for (var i = 0; i < ids.length; i++){
+                var thing = document.querySelector("label[for='" + ids[i] + "']")
+                thing.setAttribute('title', contents[lang][ids[i]])
+            }
+
         }
 
         $(document).ready(function() {
@@ -380,9 +685,23 @@
         });
 
         document.getElementById('copyOutputText').addEventListener('click', function() {
-            const outputText = document.getElementById('outputText');
-            outputText.select();
+            range = document.createRange();
+
+            range.selectNodeContents(document.getElementById('outputText'));
+
+            selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+
             document.execCommand('copy');
+        });
+
+        document.getElementById('copyPrivateUrl').addEventListener('click', function() {
+            const icon = this.querySelector('i');
+            navigator.clipboard.writeText(document.getElementById('private-url-link').href).then(function() {
+                icon.className = 'fas fa-check';
+                setTimeout(function() { icon.className = 'fas fa-copy'; }, 1500);
+            });
         });
 
         function handleDropdownClick(event) {
@@ -414,12 +733,11 @@
             outputDropdown.textContent = tempText;
             outputDropdown.setAttribute('data-value', tempValue);
 
-            var inputText = document.getElementById('inputText').value;
-            var outputText = document.getElementById('outputText').value;
+            // Source text stays put; the old translation no longer matches the new direction
+            annotationManager.setText('');
+            document.getElementById('translate_time').textContent = '';
+            document.getElementById('annotation-hint').style.display = 'none';
 
-            document.getElementById('inputText').value = outputText;
-            document.getElementById('outputText').value = inputText;
-              
             tempText = tempText.trim()
             if (tempText === "Aromanian" | tempText === "Armãnã" | tempText === "Aromână") {
                 document.getElementById('diacritics').style.display = 'block';
@@ -429,7 +747,7 @@
         });
 
         function convert_diacritics() {
-            text = document.getElementById('outputText').value;
+            text = annotationManager.getText();
             orthography = "diaro";
 
             if (document.getElementById('diaro').style.textDecoration !== "none") {
@@ -450,15 +768,127 @@
             })
             .then(response => response.json())
             .then(data => {
-                document.getElementById('outputText').value = data.text;
+                annotationManager.setText(data.text);
             })
             .catch(error => {
                 console.error('Error:', error);
-                document.getElementById('outputText').value = 'Error: Unable to convert diacritics.';
+                annotationManager.setText('Error: Unable to convert diacritics.');
             });
         }
 
+        const verifiedEmails = new Set(JSON.parse(document.getElementById('verified-emails').textContent || '[]'));
+        const emailInput = document.getElementById('email');
+        const requestCodeButton = document.getElementById('requestCode');
+        const verifyRow = document.getElementById('verify-row');
+        const codeInput = document.getElementById('verification-code');
+        const confirmCodeButton = document.getElementById('confirmCode');
+        const verifyStatus = document.getElementById('verify-status');
+
+        function currentEmail() {
+            return emailInput.value.trim().toLowerCase();
+        }
+
+        function emailIsConfirmed() {
+            return verifiedEmails.has(currentEmail());
+        }
+
+        function setVerifyStatus(key, tone) {
+            verifyStatus.textContent = messages[currentLang][key];
+            verifyStatus.className = 'form-text text-' + tone;
+            verifyStatus.style.display = 'block';
+        }
+
+        function hideVerifyArea() {
+            verifyRow.style.display = 'none';
+            verifyStatus.style.display = 'none';
+        }
+
+        function refreshVerifyArea() {
+            const email = currentEmail();
+            const confirmed = verifiedEmails.has(email);
+            requestCodeButton.style.display = (email !== '' && !confirmed) ? 'block' : 'none';
+            if (email === '') {
+                hideVerifyArea();
+            } else if (confirmed) {
+                hideVerifyArea();
+                setVerifyStatus('verify-success', 'success');
+            }
+        }
+
+        emailInput.addEventListener('input', function () {
+            hideVerifyArea();
+            refreshVerifyArea();
+        });
+
+        requestCodeButton.addEventListener('click', function () {
+            const email = currentEmail();
+            if (!email) { return; }
+            requestCodeButton.disabled = true;
+            setVerifyStatus('verify-sending', 'muted');
+            fetch('/email-verification/request', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: email, lang: currentLang })
+            })
+            .then(response => {
+                requestCodeButton.disabled = false;
+                if (response.ok) {
+                    verifyRow.style.display = 'flex';
+                    codeInput.value = '';
+                    setVerifyStatus('verify-sent', 'muted');
+                } else if (response.status === 400) {
+                    setVerifyStatus('verify-invalid', 'danger');
+                } else if (response.status === 429) {
+                    setVerifyStatus('verify-throttled', 'danger');
+                } else {
+                    setVerifyStatus('verify-unavailable', 'danger');
+                }
+            })
+            .catch(() => {
+                requestCodeButton.disabled = false;
+                setVerifyStatus('verify-unavailable', 'danger');
+            });
+        });
+
+        confirmCodeButton.addEventListener('click', function () {
+            const email = currentEmail();
+            confirmCodeButton.disabled = true;
+            fetch('/email-verification/confirm', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: email, code: codeInput.value.trim() })
+            })
+            .then(response => {
+                confirmCodeButton.disabled = false;
+                if (response.ok) {
+                    verifiedEmails.add(email);
+                    refreshVerifyArea();
+                } else {
+                    setVerifyStatus(response.status === 429 ? 'verify-blocked' : 'verify-wrong', 'danger');
+                }
+            })
+            .catch(() => {
+                confirmCodeButton.disabled = false;
+                setVerifyStatus('verify-wrong', 'danger');
+            });
+        });
+
+        refreshVerifyArea();
+
+        // A new translation is a new subject, so the review starts over
+        function resetFeedbackArea() {
+            document.getElementById('feedback').value = '';
+            document.getElementById('email').value = '';
+            document.querySelectorAll('input[name="rate"]').forEach(function(input) {
+                input.checked = false;
+            });
+            document.querySelector('.hidden-urls').style.display = 'none';
+            document.getElementById('submitFeedback').disabled = false;
+            refreshVerifyArea();
+        }
+
         document.getElementById('translate-button').addEventListener('click', function() {
+            resetFeedbackArea();
             var inputText = document.getElementById('inputText').value;
             var inputLanguage = document.getElementById('dropdownInputLanguage').textContent;
             var outputLanguage = document.getElementById('dropdownOutputLanguage').textContent;
@@ -469,7 +899,7 @@
                 output_language: outputLanguage
             };
 
-            document.getElementById('outputText').value = 'Translating...';
+            annotationManager.setText('Translating...');
 
             fetch('/translate', {
                 method: 'POST',
@@ -481,9 +911,10 @@
             .then(response => response.json())
             .then(data => {
                 if (data && data.translated_text) {
-                    document.getElementById('outputText').value = data.translated_text;
+                    annotationManager.setText(data.translated_text);
                     document.getElementById('translate_time').textContent = data.translate_time + ' s';
                     document.getElementById('translate_time').style.display = 'block'; // Ensure it is visible
+                    document.getElementById('annotation-hint').style.display = 'block';
 
                     if ((outputLanguage.trim() === "Aromanian" | outputLanguage.trim() === "Aromână" | outputLanguage.trim() === "Armãnã") & document.getElementById('diaro').style.textDecoration === "underline") {
                         convert_diacritics();
@@ -495,12 +926,12 @@
                     // }, 20000);
                 } else {
                     console.error('Error: Translation not found.');
-                    document.getElementById('outputText').value = 'Error: Translation not found.';
+                    annotationManager.setText('Error: Translation not found.');
                 }
             })
             .catch(error => {
                 console.error('Error:', error);
-                document.getElementById('outputText').value = 'Error: Unable to translate.';
+                annotationManager.setText('Error: Unable to translate.');
             });
         });
       
@@ -523,6 +954,86 @@
 
             convert_diacritics();
         });
+
+    // Initialize annotation manager
+    const annotationManager = new AnnotationManager({
+        targetElementId: 'outputText',
+        menuSelector: '.error-right-click-menu'
+    });
+
+    let _turnstileWidgetId = null;
+
+    $("#submitFeedback").on("click", function () {
+        const submitButton = document.getElementById("submitFeedback");
+        if (submitButton.disabled) {
+            return;
+        }
+        if (!emailIsConfirmed()) {  // an address is only stored once its owner confirmed it
+            setVerifyStatus('verify-required', 'danger');
+            return;
+        }
+        submitButton.disabled = true;  // one submission per translation, no duplicate rows
+
+        if (_turnstileWidgetId !== null) {
+            turnstile.reset(_turnstileWidgetId);
+            return;
+        }
+        _turnstileWidgetId = turnstile.render('#turnstile-container', {
+            sitekey: '{{ turnstile_site_key }}',
+            'error-callback': function () { submitButton.disabled = false; },
+            'expired-callback': function () { submitButton.disabled = false; },
+            callback: function (token) {
+                const feedbackText = document.getElementById("feedback").value;
+                const ratingInput = document.querySelector('input[name="rate"]:checked');
+                const rating = ratingInput ? parseInt(ratingInput.value, 10) : null;
+                const email = document.getElementById("email").value.trim();
+
+                const original_text = document.getElementById("inputText").value;
+                const translated_text = annotationManager.getText();
+                const annotations = annotationManager.getAllAnnotations();
+
+                const input_lang = document.getElementById('dropdownInputLanguage').textContent.trim();
+                const output_lang = document.getElementById('dropdownOutputLanguage').textContent.trim();
+
+                const requestData = {
+                    original_text: original_text,
+                    translated_text: translated_text,
+                    annotations: annotations,
+                    stars: rating,
+                    feedback: feedbackText,
+                    input_language: input_lang,
+                    output_language: output_lang,
+                    email: email || null,
+                    turnstile_token: token
+                };
+
+                fetch('/annotations', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(requestData)
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('HTTP ' + response.status);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    const publicUrl = document.location.origin + '/annotation/' + data.id;
+                    const privateUrl = document.location.origin + '/annotation/' + data.id + "/" + data.private_id;
+
+                    document.querySelector('#public-url-link').href = publicUrl;
+                    document.querySelector('#private-url-link').href = privateUrl;
+                    document.querySelector('.hidden-urls').style.display = 'flex';
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    submitButton.disabled = false;
+                    alert('Error submitting feedback.');
+                });
+            }
+        });
+    });
     </script>
 </body>
 </html>
